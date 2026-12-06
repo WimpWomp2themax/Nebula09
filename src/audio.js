@@ -16,10 +16,22 @@ export class SpaceAudio {
   }
 
   async toggle() {
-    if (!this.ctx) this.#init();
+    // iOS/iPadOS uses an "ambient" audio session by default, which the
+    // Ring/Silent switch mutes. A "playback" session keeps the synth
+    // audible (iOS 16.4+). Set it during the tap gesture.
+    this.#requestPlaybackSession();
 
-    if (this.ctx.state === 'suspended') {
-      await this.ctx.resume();
+    if (!this.ctx) {
+      this.#init();
+      this.#unlock();
+    }
+
+    if (this.ctx.state !== 'running') {
+      try {
+        await this.ctx.resume();
+      } catch {
+        // The gesture may not count as an unlock on older Safari.
+      }
     }
 
     this.enabled = !this.enabled;
@@ -27,7 +39,7 @@ export class SpaceAudio {
     const now = this.ctx.currentTime;
     this.master.gain.cancelScheduledValues(now);
     this.master.gain.setValueAtTime(this.master.gain.value, now);
-    this.master.gain.linearRampToValueAtTime(this.enabled ? 0.34 : 0, now + 0.25);
+    this.master.gain.linearRampToValueAtTime(this.enabled ? 0.42 : 0, now + 0.25);
 
     if (this.enabled) {
       this.#start();
@@ -36,6 +48,29 @@ export class SpaceAudio {
     }
 
     return this.enabled;
+  }
+
+  #requestPlaybackSession() {
+    if (!navigator.audioSession) return;
+
+    try {
+      navigator.audioSession.type = 'playback';
+    } catch {
+      // Not supported on this Safari version.
+    }
+  }
+
+  // A one-sample silent source started inside the tap gesture unlocks
+  // audio on older iOS versions that ignore resume() alone.
+  #unlock() {
+    const ctx = this.ctx;
+    if (!ctx) return;
+
+    const buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(ctx.destination);
+    source.start(0);
   }
 
   #init() {
