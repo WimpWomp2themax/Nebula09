@@ -6,7 +6,17 @@ An interactive 3D spiral galaxy you can poke, spin, recolor, and blow up.
 
 Built with **three.js** and **Vite**. Every star, glow, ring, and synth note is generated in code — there are no images or audio files hiding in here.
 
-## Run it
+## Windows app
+
+Download **[NEBULA09.exe](https://github.com/WimpWomp2themax/test-repo/releases/latest/download/NEBULA09.exe)** and double-click it. The galaxy opens in your browser in a moment — no install, no Node, no terminal.
+
+- Keep the small black window open while you play; close it to stop the app.
+- If Windows says “Windows protected your PC”, click **More info → Run anyway**. The app isn’t code-signed, so SmartScreen always asks the first time.
+- It serves itself at <http://localhost:4173>. Launch it with `--lan` to open it to other devices on the same Wi-Fi.
+
+Build the executable yourself with `npm run build:exe` — it lands in `release/NEBULA09.exe`.
+
+## Run it from source
 
 ```bash
 npm install
@@ -50,5 +60,7 @@ Keyboard shortcuts: `1`–`4` change theme, `Space` triggers a supernova, `T` st
 - `src/main.js` — scene setup, bloom post-processing, camera controls, comets, cinematic tour, pointer interaction, and theme transitions.
 - `src/audio.js` — a tiny WebAudio drum machine + synth (kick, snare, hats, bass, arp, pad).
 - `src/themes.js` — all four color palettes.
+- `desktop/launcher.cjs` — the tiny local server inside the Windows app; it serves the built game from memory and opens the browser.
+- `desktop/build-exe.mjs` — bundles `dist/` and the launcher into one `NEBULA09.exe`, then stamps the galaxy icon.
 
 Made for poking. ✦
