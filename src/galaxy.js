@@ -74,6 +74,74 @@ const FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
+const NEBULA_VERTEX_SHADER = /* glsl */ `
+  uniform float uTime;
+  uniform float uSize;
+  uniform float uPixelRatio;
+  uniform float uExplode;
+  uniform float uShockAge;
+  uniform float uPulse;
+  uniform vec3 uShockPos;
+
+  attribute float aScale;
+  attribute float aRandom;
+  attribute vec3 aColor;
+
+  varying vec3 vColor;
+  varying float vAlpha;
+
+  void main() {
+    vec3 p = position;
+
+    // Each mote drifts on its own, so the gas never feels like one rigid sheet.
+    p.x += sin(uTime * 0.21 + aRandom * 6.2831) * 0.8;
+    p.y += cos(uTime * 0.17 + aRandom * 11.0) * 0.5;
+    p.z += sin(uTime * 0.19 + aRandom * 17.0) * 0.8;
+
+    // The same expanding gravity wave as the stars, but gentler.
+    float age = uShockAge;
+    if (age < 2.6) {
+      vec3 toP = p - uShockPos;
+      float sd = length(toP) + 0.0001;
+      float ring = exp(-pow((sd - age * 17.0) * 0.42, 2.0));
+      float fade = exp(-age * 1.25) * smoothstep(0.0, 0.07, age);
+      p += (toP / sd) * ring * fade * 6.0;
+      p.y += ring * fade * 0.8 * sin(aRandom * 6.2831 + uTime * 0.7);
+    }
+
+    p += normalize(p + 0.0001) * uExplode * (1.5 + aRandom * 5.0);
+    p.y += uExplode * (aRandom - 0.5) * 3.0;
+
+    vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+    gl_Position = projectionMatrix * mvPosition;
+
+    gl_PointSize = uSize * aScale * uPixelRatio * (30.0 / max(0.001, -mvPosition.z));
+    gl_PointSize *= 1.0 + uPulse * 0.45;
+    gl_PointSize = max(gl_PointSize, 1.0);
+
+    vColor = aColor * (0.8 + 0.35 * sin(aRandom * 31.0 + uTime * 0.9));
+    vAlpha = 0.45 + 0.35 * sin(uTime * 1.1 + aRandom * 40.0);
+    vAlpha *= 0.7 + min(aScale, 2.0) * 0.2;
+    vAlpha *= 1.0 + uPulse * 0.8;
+  }
+`;
+
+const NEBULA_FRAGMENT_SHADER = /* glsl */ `
+  varying vec3 vColor;
+  varying float vAlpha;
+
+  void main() {
+    vec2 uv = gl_PointCoord - 0.5;
+    float d = length(uv);
+    if (d > 0.5) discard;
+
+    float edge = 1.0 - d * 2.0;
+    float falloff = pow(edge, 1.8);
+
+    gl_FragColor = vec4(vColor, falloff * vAlpha);
+  }
+`;
+
 /**
  * Builds the particle galaxy, its glowing core, accretion rings and
  * nebula haze. Everything is procedural — no image assets.
@@ -321,6 +389,7 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
         sy,
         phase: Math.random() * Math.PI * 2,
         spin: (Math.random() - 0.5) * 0.025,
+        paletteIndex: cloudIndex % theme.nebula.length,
       });
 
       cloudIndex++;
@@ -488,7 +557,7 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
 
   // Every sprite whose color should follow the active theme.
   const tintedSprites = [
-    ...clouds.map((cloud, index) => ({ material: cloud.material, paletteIndex: index })),
+    ...clouds.map((cloud) => ({ material: cloud.material, paletteIndex: cloud.paletteIndex })),
     ...ringNebulae.map((ring) => ({ material: ring.material, paletteIndex: ring.paletteIndex })),
     ...knots.map((knot) => ({ material: knot.material, paletteIndex: knot.paletteIndex })),
     ...pillars.map((pillar) => ({ material: pillar.material, paletteIndex: pillar.paletteIndex })),
@@ -520,6 +589,104 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
     item.dirZ = 0;
     item.swirl = 0;
   }
+
+  // --- Nebula motes -------------------------------------------------------
+  // The soft sprites provide the haze; these points are the individual
+  // specks of gas inside it. They ride the same gravity wave as the stars,
+  // so a poke ripples through a cloud instead of sliding the whole sprite.
+  const moteCount = Math.round(count * 0.09);
+  const motePositions = new Float32Array(moteCount * 3);
+  const moteColors = new Float32Array(moteCount * 3);
+  const moteTargets = new Float32Array(moteCount * 3);
+  const moteScales = new Float32Array(moteCount);
+  const moteRandoms = new Float32Array(moteCount);
+  const motePalette = new Uint8Array(moteCount);
+  const moteBrightness = new Float32Array(moteCount);
+
+  const paletteColors = theme.nebula.map((hex) => new THREE.Color(hex));
+
+  for (let i = 0; i < moteCount; i++) {
+    const roll = Math.random();
+    let parent;
+    let x;
+    let y;
+    let z;
+
+    if (roll < 0.72) {
+      // Soft cloud: fill a flattened ellipsoid.
+      parent = clouds[Math.floor(Math.random() * clouds.length)];
+      const spread = Math.max(parent.sx, parent.sy) * (0.26 + Math.random() * 0.3);
+      const angle = Math.random() * Math.PI * 2;
+      const radius = Math.pow(Math.random(), 0.55) * spread;
+      x = parent.baseX + Math.cos(angle) * radius;
+      y = parent.baseY + (Math.random() - 0.5) * spread * 0.55;
+      z = parent.baseZ + Math.sin(angle) * radius;
+    } else if (roll < 0.86) {
+      // Ring nebula: sparkle along the shell, not the hollow middle.
+      parent = ringNebulae[Math.floor(Math.random() * ringNebulae.length)];
+      const angle = Math.random() * Math.PI * 2;
+      const radius = parent.scale * (0.23 + Math.random() * 0.13);
+      x = parent.baseX + Math.cos(angle) * radius;
+      y = parent.baseY + (Math.random() - 0.5) * parent.scale * 0.07;
+      z = parent.baseZ + Math.sin(angle) * radius;
+    } else {
+      // Gas pillar: a tall, thin column.
+      parent = pillars[Math.floor(Math.random() * pillars.length)];
+      x = parent.baseX + (Math.random() - 0.5) * parent.sx * 0.7;
+      y = parent.baseY + (Math.random() - 0.5) * parent.sy * 0.8;
+      z = parent.baseZ + (Math.random() - 0.5) * parent.sx * 0.7;
+    }
+
+    motePositions[i * 3] = x;
+    motePositions[i * 3 + 1] = y;
+    motePositions[i * 3 + 2] = z;
+
+    const paletteIndex = parent.paletteIndex;
+    const brightness = 0.45 + Math.random() * 0.5;
+    motePalette[i] = paletteIndex;
+    moteBrightness[i] = brightness;
+
+    const color = paletteColors[paletteIndex];
+    moteColors[i * 3] = color.r * brightness;
+    moteColors[i * 3 + 1] = color.g * brightness;
+    moteColors[i * 3 + 2] = color.b * brightness;
+    moteTargets[i * 3] = moteColors[i * 3];
+    moteTargets[i * 3 + 1] = moteColors[i * 3 + 1];
+    moteTargets[i * 3 + 2] = moteColors[i * 3 + 2];
+
+    moteScales[i] = 0.6 + Math.random() * 1.6;
+    moteRandoms[i] = Math.random();
+  }
+
+  const moteGeometry = new THREE.BufferGeometry();
+  moteGeometry.setAttribute('position', new THREE.BufferAttribute(motePositions, 3));
+  const moteColorAttribute = new THREE.BufferAttribute(moteColors, 3);
+  moteGeometry.setAttribute('aColor', moteColorAttribute);
+  moteGeometry.setAttribute('aScale', new THREE.BufferAttribute(moteScales, 1));
+  moteGeometry.setAttribute('aRandom', new THREE.BufferAttribute(moteRandoms, 1));
+
+  const moteUniforms = {
+    uTime: uniforms.uTime,
+    uSize: { value: 2.5 },
+    uPixelRatio: uniforms.uPixelRatio,
+    uExplode: uniforms.uExplode,
+    uShockAge: uniforms.uShockAge,
+    uPulse: uniforms.uPulse,
+    uShockPos: uniforms.uShockPos,
+  };
+
+  const moteMaterial = new THREE.ShaderMaterial({
+    uniforms: moteUniforms,
+    vertexShader: NEBULA_VERTEX_SHADER,
+    fragmentShader: NEBULA_FRAGMENT_SHADER,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+
+  const motePoints = new THREE.Points(moteGeometry, moteMaterial);
+  motePoints.renderOrder = 1;
+  group.add(motePoints);
 
   function stirNebulae(point, radius = 24, strength = 1) {
     for (const item of nebulaItems) {
@@ -564,6 +731,21 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
     colorTargets.core.set(nextTheme.core);
     colorTargets.ring.set(nextTheme.ring);
     colorTargets.nebula = nextTheme.nebula.map((hex) => new THREE.Color(hex));
+
+    const nextPalette = nextTheme.nebula.map((hex) => new THREE.Color(hex));
+    for (let i = 0; i < moteCount; i++) {
+      const color = nextPalette[motePalette[i]];
+      const brightness = moteBrightness[i];
+      moteTargets[i * 3] = color.r * brightness;
+      moteTargets[i * 3 + 1] = color.g * brightness;
+      moteTargets[i * 3 + 2] = color.b * brightness;
+    }
+
+    if (immediate) {
+      moteColors.set(moteTargets);
+      moteColorAttribute.needsUpdate = true;
+    }
+
     paletteTransition = immediate ? 1 : 0;
     if (immediate) {
       haloMaterial.color.copy(colorTargets.halo);
@@ -616,26 +798,36 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
       );
     });
 
+    let motesDirty = false;
+    for (let i = 0; i < moteColors.length; i++) {
+      const delta = moteTargets[i] - moteColors[i];
+      if (Math.abs(delta) > 0.0005) {
+        moteColors[i] += delta * colorEase;
+        motesDirty = true;
+      }
+    }
+    if (motesDirty) moteColorAttribute.needsUpdate = true;
+
     clouds.forEach((cloud) => {
       const kick = decayKick(cloud, dt);
 
       // Let each cloud drift and slowly turn like real gas, with a push
       // away from the last poke and a bigger shove during a supernova.
       cloud.sprite.position.x =
-        cloud.baseX + cloud.dirX * kick * 5 + cloud.homeX * explode * 4;
+        cloud.baseX + cloud.dirX * kick * 0.8 + cloud.homeX * explode * 4;
       cloud.sprite.position.z =
-        cloud.baseZ + cloud.dirZ * kick * 5 + cloud.homeZ * explode * 4;
+        cloud.baseZ + cloud.dirZ * kick * 0.8 + cloud.homeZ * explode * 4;
       cloud.sprite.position.y =
         cloud.baseY + Math.sin(time * 0.1 + cloud.phase) * 0.9 + kick * 1.6 + explode * 1;
 
       cloud.material.rotation += cloud.spin * dt + cloud.swirl * kick * dt * 1.8;
       cloud.material.opacity = Math.min(
         1,
-        cloud.baseOpacity * (1 + kick * 1.0 + explode * 0.25),
+        cloud.baseOpacity * (1 + kick * 1.0 + explode * 0.25 + pulse * 0.45),
       );
 
       const breathe = 1 + Math.sin(time * 0.16 + cloud.phase) * 0.035;
-      const kickScale = 1 + kick * 0.28 + explode * 0.18 + pulse * 0.04;
+      const kickScale = 1 + kick * 0.28 + explode * 0.18 + pulse * 0.08;
       cloud.sprite.scale.set(
         cloud.sx * breathe * kickScale,
         cloud.sy * breathe * kickScale,
@@ -647,20 +839,20 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
       const kick = decayKick(ring, dt);
 
       ring.sprite.position.x =
-        ring.baseX + ring.dirX * kick * 6 + ring.homeX * explode * 5;
+        ring.baseX + ring.dirX * kick * 0.9 + ring.homeX * explode * 5;
       ring.sprite.position.z =
-        ring.baseZ + ring.dirZ * kick * 6 + ring.homeZ * explode * 5;
+        ring.baseZ + ring.dirZ * kick * 0.9 + ring.homeZ * explode * 5;
       ring.sprite.position.y =
         ring.baseY + Math.sin(time * 0.07 + ring.phase) * 1.4 + kick * 2.2;
 
       ring.material.rotation += ring.spin * dt + ring.swirl * kick * dt * 1.4;
       ring.material.opacity = Math.min(
         1,
-        ring.baseOpacity * (1 + kick * 0.9 + explode * 0.3),
+        ring.baseOpacity * (1 + kick * 0.9 + explode * 0.3 + pulse * 0.6),
       );
 
       const breathe = 1 + Math.sin(time * 0.11 + ring.phase) * 0.04;
-      const kickScale = 1 + kick * 0.3 + explode * 0.2;
+      const kickScale = 1 + kick * 0.3 + explode * 0.2 + pulse * 0.08;
       ring.sprite.scale.setScalar(ring.scale * breathe * kickScale);
     });
 
@@ -668,19 +860,19 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
       const kick = decayKick(dust, dt);
 
       dust.sprite.position.x =
-        dust.baseX + dust.dirX * kick * 4 + dust.homeX * explode * 3;
+        dust.baseX + dust.dirX * kick * 0.6 + dust.homeX * explode * 3;
       dust.sprite.position.z =
-        dust.baseZ + dust.dirZ * kick * 4 + dust.homeZ * explode * 3;
+        dust.baseZ + dust.dirZ * kick * 0.6 + dust.homeZ * explode * 3;
       dust.sprite.position.y =
         dust.baseY + Math.sin(time * 0.09 + dust.phase) * 0.5 + kick * 1.2;
 
       dust.material.rotation += dust.spin * dt + dust.swirl * kick * dt * 2;
       dust.material.opacity = Math.min(
         0.85,
-        dust.baseOpacity * (1 + kick * 0.7 + explode * 0.2),
+        dust.baseOpacity * (1 + kick * 0.7 + explode * 0.2 + pulse * 0.12),
       );
 
-      const kickScale = 1 + kick * 0.2 + explode * 0.15;
+      const kickScale = 1 + kick * 0.2 + explode * 0.15 + pulse * 0.04;
       dust.sprite.scale.set(dust.sx * kickScale, dust.sy * kickScale, 1);
     });
 
@@ -688,21 +880,21 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
       const kick = decayKick(knot, dt);
 
       knot.sprite.position.x =
-        knot.baseX + knot.dirX * kick * 5 + knot.homeX * explode * 4;
+        knot.baseX + knot.dirX * kick * 0.8 + knot.homeX * explode * 4;
       knot.sprite.position.z =
-        knot.baseZ + knot.dirZ * kick * 5 + knot.homeZ * explode * 4;
+        knot.baseZ + knot.dirZ * kick * 0.8 + knot.homeZ * explode * 4;
       knot.sprite.position.y = knot.baseY + kick * 2 + explode * 1.5;
 
       knot.material.opacity = Math.min(
         1,
         knot.baseOpacity *
           (0.72 + Math.sin(time * 1.4 + knot.phase) * 0.28) *
-          (1 + kick * 1.8 + explode * 0.4),
+          (1 + kick * 1.8 + explode * 0.4 + pulse * 0.5),
       );
       knot.material.rotation += knot.spin * dt + knot.swirl * kick * dt * 3;
 
       const breathe = 1 + Math.sin(time * 0.8 + knot.phase) * 0.08;
-      const kickScale = 1 + kick * 0.5 + explode * 0.25 + pulse * 0.08;
+      const kickScale = 1 + kick * 0.5 + explode * 0.25 + pulse * 0.12;
       knot.sprite.scale.set(
         knot.base * breathe * kickScale,
         knot.base * knot.aspect * breathe * kickScale,
@@ -714,9 +906,9 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
       const kick = decayKick(pillar, dt);
 
       pillar.sprite.position.x =
-        pillar.baseX + pillar.dirX * kick * 4 + pillar.homeX * explode * 4;
+        pillar.baseX + pillar.dirX * kick * 0.6 + pillar.homeX * explode * 4;
       pillar.sprite.position.z =
-        pillar.baseZ + pillar.dirZ * kick * 4 + pillar.homeZ * explode * 4;
+        pillar.baseZ + pillar.dirZ * kick * 0.6 + pillar.homeZ * explode * 4;
       pillar.sprite.position.y =
         pillar.baseY + Math.sin(time * 0.12 + pillar.phase) * 1.2 + kick * 1.6;
 
@@ -726,11 +918,11 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
         pillar.swirl * kick * 0.25;
       pillar.material.opacity = Math.min(
         1,
-        pillar.baseOpacity * (1 + kick * 1.1 + explode * 0.3),
+        pillar.baseOpacity * (1 + kick * 1.1 + explode * 0.3 + pulse * 0.5),
       );
 
       const breathe = 1 + Math.sin(time * 0.14 + pillar.phase) * 0.05;
-      const kickScale = 1 + kick * 0.22 + explode * 0.18;
+      const kickScale = 1 + kick * 0.22 + explode * 0.18 + pulse * 0.06;
       pillar.sprite.scale.set(
         pillar.sx * breathe * kickScale,
         pillar.sy * breathe * kickScale,

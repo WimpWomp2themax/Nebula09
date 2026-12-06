@@ -38,8 +38,8 @@ npm run dev
 - Hit **Supernova** and watch 95,000 stars get thrown into space, then drift back.
 - Press **Tour** for a cinematic camera fly-around.
 - Switch between **Nebula**, **Lava**, **Ice**, and **Toxic**.
-- Turn on **Sound** for a procedural synthwave beat — the core pulses on the kick.
-- Watch for comets streaking past, glowing ring nebulae, dark dust lanes, and bright star-forming knots.
+- Turn on **Sound** for a procedural synthwave beat — the core and every nebula pulse on the kick.
+- Watch for comets streaking past, glowing ring nebulae, dark dust lanes, and bright star-forming knots. Each nebula is packed with individual gas motes that ripple when a gravity wave passes through.
 
 Keyboard shortcuts: `1`–`4` change theme, `Space` triggers a supernova, `T` starts the tour, `M` toggles sound.
 
