@@ -421,6 +421,7 @@ function triggerSupernova() {
   if (supernovaStart >= 0 && elapsed - supernovaStart < 1.2) return;
   supernovaStart = elapsed;
   pulse = Math.max(pulse, 0.6);
+  galaxy.stirNebulae(new THREE.Vector3(0, 0, 0), Infinity, 0.6);
   toast('supernova ✦ everything flies apart', 1900);
 }
 
@@ -467,6 +468,7 @@ function poke(clientX, clientY) {
   if (hitPoint.length() > 38) hitPoint.setLength(38);
 
   const localPoint = galaxy.shock(hitPoint);
+  galaxy.stirNebulae(localPoint, 24, 1);
   spawnShockRing(localPoint);
   spawnClickRipple(clientX, clientY);
   pulse = Math.max(pulse, 0.4);

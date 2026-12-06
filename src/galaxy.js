@@ -494,6 +494,61 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
     ...pillars.map((pillar) => ({ material: pillar.material, paletteIndex: pillar.paletteIndex })),
   ];
 
+  // --- Interactive nebulae ------------------------------------------------
+  // Every cloud keeps a home position plus a little energy value. Poking the
+  // galaxy (or a supernova) pushes nearby gas out, brightens it, and sets it
+  // spinning before it settles back.
+  const nebulaItems = [
+    ...clouds,
+    ...ringNebulae,
+    ...dustLanes,
+    ...knots,
+    ...pillars,
+  ];
+
+  for (const item of nebulaItems) {
+    item.baseX = item.sprite.position.x;
+    item.baseZ = item.sprite.position.z;
+    item.baseY ??= item.sprite.position.y;
+    item.baseOpacity ??= item.material.opacity;
+
+    const homeLength = Math.hypot(item.baseX, item.baseZ) || 1;
+    item.homeX = item.baseX / homeLength;
+    item.homeZ = item.baseZ / homeLength;
+    item.energy = 0;
+    item.dirX = 0;
+    item.dirZ = 0;
+    item.swirl = 0;
+  }
+
+  function stirNebulae(point, radius = 24, strength = 1) {
+    for (const item of nebulaItems) {
+      const dx = item.baseX - point.x;
+      const dz = item.baseZ - point.z;
+      const distance = Math.hypot(dx, dz);
+      const falloff = radius === Infinity
+        ? 1
+        : Math.max(0, 1 - distance / radius);
+
+      if (falloff <= 0) continue;
+
+      const inverse = 1 / Math.max(distance, 0.001);
+      item.energy = Math.min(1.8, item.energy + strength * falloff);
+      item.dirX = dx * inverse;
+      item.dirZ = dz * inverse;
+      item.swirl = (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 0.9);
+    }
+  }
+
+  function decayKick(item, dt) {
+    if (item.energy > 0.001) {
+      item.energy *= Math.exp(-dt * 1.35);
+    } else {
+      item.energy = 0;
+    }
+    return item.energy;
+  }
+
   // --- Theme transitions --------------------------------------------------
   const colorTargets = {
     halo: new THREE.Color(theme.halo),
@@ -562,39 +617,125 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
     });
 
     clouds.forEach((cloud) => {
-      // Let each cloud drift and slowly turn like real gas.
-      cloud.sprite.position.y = cloud.baseY + Math.sin(time * 0.1 + cloud.phase) * 0.9;
-      cloud.material.rotation += cloud.spin * dt;
+      const kick = decayKick(cloud, dt);
+
+      // Let each cloud drift and slowly turn like real gas, with a push
+      // away from the last poke and a bigger shove during a supernova.
+      cloud.sprite.position.x =
+        cloud.baseX + cloud.dirX * kick * 5 + cloud.homeX * explode * 4;
+      cloud.sprite.position.z =
+        cloud.baseZ + cloud.dirZ * kick * 5 + cloud.homeZ * explode * 4;
+      cloud.sprite.position.y =
+        cloud.baseY + Math.sin(time * 0.1 + cloud.phase) * 0.9 + kick * 1.6 + explode * 1;
+
+      cloud.material.rotation += cloud.spin * dt + cloud.swirl * kick * dt * 1.8;
+      cloud.material.opacity = Math.min(
+        1,
+        cloud.baseOpacity * (1 + kick * 1.0 + explode * 0.25),
+      );
+
       const breathe = 1 + Math.sin(time * 0.16 + cloud.phase) * 0.035;
-      cloud.sprite.scale.set(cloud.sx * breathe, cloud.sy * breathe, 1);
+      const kickScale = 1 + kick * 0.28 + explode * 0.18 + pulse * 0.04;
+      cloud.sprite.scale.set(
+        cloud.sx * breathe * kickScale,
+        cloud.sy * breathe * kickScale,
+        1,
+      );
     });
 
     ringNebulae.forEach((ring) => {
-      ring.sprite.position.y = ring.baseY + Math.sin(time * 0.07 + ring.phase) * 1.4;
-      ring.material.rotation += ring.spin * dt;
+      const kick = decayKick(ring, dt);
+
+      ring.sprite.position.x =
+        ring.baseX + ring.dirX * kick * 6 + ring.homeX * explode * 5;
+      ring.sprite.position.z =
+        ring.baseZ + ring.dirZ * kick * 6 + ring.homeZ * explode * 5;
+      ring.sprite.position.y =
+        ring.baseY + Math.sin(time * 0.07 + ring.phase) * 1.4 + kick * 2.2;
+
+      ring.material.rotation += ring.spin * dt + ring.swirl * kick * dt * 1.4;
+      ring.material.opacity = Math.min(
+        1,
+        ring.baseOpacity * (1 + kick * 0.9 + explode * 0.3),
+      );
+
       const breathe = 1 + Math.sin(time * 0.11 + ring.phase) * 0.04;
-      ring.sprite.scale.setScalar(ring.scale * breathe);
+      const kickScale = 1 + kick * 0.3 + explode * 0.2;
+      ring.sprite.scale.setScalar(ring.scale * breathe * kickScale);
     });
 
     dustLanes.forEach((dust) => {
-      dust.sprite.position.y = dust.baseY + Math.sin(time * 0.09 + dust.phase) * 0.5;
-      dust.material.rotation += dust.spin * dt;
+      const kick = decayKick(dust, dt);
+
+      dust.sprite.position.x =
+        dust.baseX + dust.dirX * kick * 4 + dust.homeX * explode * 3;
+      dust.sprite.position.z =
+        dust.baseZ + dust.dirZ * kick * 4 + dust.homeZ * explode * 3;
+      dust.sprite.position.y =
+        dust.baseY + Math.sin(time * 0.09 + dust.phase) * 0.5 + kick * 1.2;
+
+      dust.material.rotation += dust.spin * dt + dust.swirl * kick * dt * 2;
+      dust.material.opacity = Math.min(
+        0.85,
+        dust.baseOpacity * (1 + kick * 0.7 + explode * 0.2),
+      );
+
+      const kickScale = 1 + kick * 0.2 + explode * 0.15;
+      dust.sprite.scale.set(dust.sx * kickScale, dust.sy * kickScale, 1);
     });
 
     knots.forEach((knot) => {
-      knot.material.opacity =
-        knot.baseOpacity * (0.72 + Math.sin(time * 1.4 + knot.phase) * 0.28);
-      knot.material.rotation += knot.spin * dt;
+      const kick = decayKick(knot, dt);
+
+      knot.sprite.position.x =
+        knot.baseX + knot.dirX * kick * 5 + knot.homeX * explode * 4;
+      knot.sprite.position.z =
+        knot.baseZ + knot.dirZ * kick * 5 + knot.homeZ * explode * 4;
+      knot.sprite.position.y = knot.baseY + kick * 2 + explode * 1.5;
+
+      knot.material.opacity = Math.min(
+        1,
+        knot.baseOpacity *
+          (0.72 + Math.sin(time * 1.4 + knot.phase) * 0.28) *
+          (1 + kick * 1.8 + explode * 0.4),
+      );
+      knot.material.rotation += knot.spin * dt + knot.swirl * kick * dt * 3;
+
       const breathe = 1 + Math.sin(time * 0.8 + knot.phase) * 0.08;
-      knot.sprite.scale.set(knot.base * breathe, knot.base * knot.aspect * breathe, 1);
+      const kickScale = 1 + kick * 0.5 + explode * 0.25 + pulse * 0.08;
+      knot.sprite.scale.set(
+        knot.base * breathe * kickScale,
+        knot.base * knot.aspect * breathe * kickScale,
+        1,
+      );
     });
 
     pillars.forEach((pillar) => {
-      pillar.sprite.position.y = pillar.baseY + Math.sin(time * 0.12 + pillar.phase) * 1.2;
+      const kick = decayKick(pillar, dt);
+
+      pillar.sprite.position.x =
+        pillar.baseX + pillar.dirX * kick * 4 + pillar.homeX * explode * 4;
+      pillar.sprite.position.z =
+        pillar.baseZ + pillar.dirZ * kick * 4 + pillar.homeZ * explode * 4;
+      pillar.sprite.position.y =
+        pillar.baseY + Math.sin(time * 0.12 + pillar.phase) * 1.2 + kick * 1.6;
+
       pillar.material.rotation =
-        pillar.baseRotation + Math.sin(time * 0.08 + pillar.phase) * 0.08;
+        pillar.baseRotation +
+        Math.sin(time * 0.08 + pillar.phase) * 0.08 +
+        pillar.swirl * kick * 0.25;
+      pillar.material.opacity = Math.min(
+        1,
+        pillar.baseOpacity * (1 + kick * 1.1 + explode * 0.3),
+      );
+
       const breathe = 1 + Math.sin(time * 0.14 + pillar.phase) * 0.05;
-      pillar.sprite.scale.set(pillar.sx * breathe, pillar.sy * breathe, 1);
+      const kickScale = 1 + kick * 0.22 + explode * 0.18;
+      pillar.sprite.scale.set(
+        pillar.sx * breathe * kickScale,
+        pillar.sy * breathe * kickScale,
+        1,
+      );
     });
 
     const beat = 1 + pulse * 0.07 + explode * 1.3;
@@ -624,6 +765,7 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
     setTheme,
     update,
     shock,
+    stirNebulae,
     lookAtTime,
   };
 }

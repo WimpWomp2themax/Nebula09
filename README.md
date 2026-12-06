@@ -34,7 +34,7 @@ npm run dev
 ## Things to try
 
 - **Drag** to orbit, **scroll / pinch** to zoom.
-- **Click or tap** the galaxy to fire a gravity wave through the stars.
+- **Click or tap** the galaxy to fire a gravity wave through the stars and stir nearby nebulas.
 - Hit **Supernova** and watch 95,000 stars get thrown into space, then drift back.
 - Press **Tour** for a cinematic camera fly-around.
 - Switch between **Nebula**, **Lava**, **Ice**, and **Toxic**.
