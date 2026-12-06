@@ -1,0 +1,615 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+import '@fontsource/orbitron/500.css';
+import '@fontsource/orbitron/700.css';
+import '@fontsource/space-grotesk/300.css';
+import '@fontsource/space-grotesk/400.css';
+import '@fontsource/space-grotesk/500.css';
+import './style.css';
+
+import { THEMES, THEME_KEYS } from './themes.js';
+import { createGalaxy } from './galaxy.js';
+import { SpaceAudio } from './audio.js';
+
+const canvas = document.querySelector('#scene');
+const starCountEl = document.querySelector('#star-count');
+const toastEl = document.querySelector('#toast');
+const soundButton = document.querySelector('#sound');
+const soundLabel = document.querySelector('#sound-label');
+const supernovaButton = document.querySelector('#supernova');
+const tourButton = document.querySelector('#tour');
+const themeButtons = [...document.querySelectorAll('.theme')];
+
+const isSmallScreen = window.matchMedia('(max-width: 720px)').matches;
+const starCount = isSmallScreen ? 42000 : 95000;
+starCountEl.textContent = starCount.toLocaleString('en-US');
+
+// --- Renderer -------------------------------------------------------------
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  powerPreference: 'high-performance',
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(THEMES.nebula.bg);
+
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 900);
+camera.position.set(0, isSmallScreen ? 20 : 17, isSmallScreen ? 47 : 39);
+
+// --- Background stars -----------------------------------------------------
+function makeStarTexture() {
+  const size = 64;
+  const starCanvas = document.createElement('canvas');
+  starCanvas.width = size;
+  starCanvas.height = size;
+  const ctx = starCanvas.getContext('2d');
+  const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+  gradient.addColorStop(0.32, 'rgba(255, 255, 255, 0.85)');
+  gradient.addColorStop(0.7, 'rgba(255, 255, 255, 0.15)');
+  gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+
+  const texture = new THREE.CanvasTexture(starCanvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function createStarfield() {
+  const group = new THREE.Group();
+  const texture = makeStarTexture();
+  const palette = ['#ffffff', '#cfe3ff', '#ffd8ef', '#fff0c2', '#a9c3ff'];
+  const layers = [
+    { count: isSmallScreen ? 1400 : 2600, size: 1.2, opacity: 0.7 },
+    { count: isSmallScreen ? 260 : 520, size: 2.2, opacity: 0.75 },
+    { count: isSmallScreen ? 40 : 80, size: 4.6, opacity: 0.65 },
+  ];
+
+  for (const layer of layers) {
+    const positions = new Float32Array(layer.count * 3);
+    const colors = new Float32Array(layer.count * 3);
+    const color = new THREE.Color();
+
+    for (let i = 0; i < layer.count; i++) {
+      const radius = 95 + Math.random() * 165;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+
+      positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+      positions[i * 3 + 1] = radius * Math.cos(phi);
+      positions[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
+
+      color.set(palette[Math.floor(Math.random() * palette.length)]);
+      color.multiplyScalar(0.35 + Math.random() * 0.65);
+      colors[i * 3] = color.r;
+      colors[i * 3 + 1] = color.g;
+      colors[i * 3 + 2] = color.b;
+    }
+
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    const material = new THREE.PointsMaterial({
+      size: layer.size,
+      map: texture,
+      sizeAttenuation: true,
+      vertexColors: true,
+      transparent: true,
+      opacity: layer.opacity,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    const stars = new THREE.Points(geometry, material);
+    group.add(stars);
+  }
+
+  return group;
+}
+
+const starfield = createStarfield();
+scene.add(starfield);
+
+// --- Galaxy ---------------------------------------------------------------
+const galaxy = createGalaxy({
+  count: starCount,
+  radius: 26,
+  branches: 5,
+  theme: THEMES.nebula,
+});
+scene.add(galaxy.group);
+
+// --- Comets ---------------------------------------------------------------
+function makeCometTexture() {
+  const width = 256;
+  const height = 32;
+  const cometCanvas = document.createElement('canvas');
+  cometCanvas.width = width;
+  cometCanvas.height = height;
+  const ctx = cometCanvas.getContext('2d');
+
+  const gradient = ctx.createLinearGradient(0, 0, width, 0);
+  gradient.addColorStop(0, 'rgba(255, 255, 255, 0)');
+  gradient.addColorStop(0.5, 'rgba(255, 255, 255, 0.28)');
+  gradient.addColorStop(0.85, 'rgba(255, 255, 255, 0.85)');
+  gradient.addColorStop(1, 'rgba(255, 255, 255, 1)');
+  ctx.fillStyle = gradient;
+
+  // A tapered streak, brightest at the head.
+  ctx.beginPath();
+  ctx.moveTo(0, height / 2);
+  ctx.quadraticCurveTo(width * 0.55, height * 0.18, width, height * 0.32);
+  ctx.lineTo(width, height * 0.68);
+  ctx.quadraticCurveTo(width * 0.55, height * 0.82, 0, height / 2);
+  ctx.fill();
+
+  const texture = new THREE.CanvasTexture(cometCanvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+const cometTexture = makeCometTexture();
+const comets = [];
+
+for (let i = 0; i < 7; i++) {
+  const material = new THREE.SpriteMaterial({
+    map: cometTexture,
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const sprite = new THREE.Sprite(material);
+  sprite.visible = false;
+  sprite.renderOrder = 2;
+  scene.add(sprite);
+  comets.push({
+    sprite,
+    material,
+    active: false,
+    life: 0,
+    maxLife: 1,
+    velocity: new THREE.Vector3(),
+    length: 14,
+  });
+}
+
+let nextCometAt = 0.9;
+const cometRight = new THREE.Vector3();
+const cometUp = new THREE.Vector3();
+const cometDir = new THREE.Vector3();
+
+function spawnComet() {
+  const comet = comets.find((item) => !item.active);
+  if (!comet) return;
+
+  const angle = Math.random() * Math.PI * 2;
+  const radius = 70 + Math.random() * 60;
+
+  comet.active = true;
+  comet.life = 0;
+  comet.maxLife = 1.4 + Math.random() * 1.3;
+  comet.length = 12 + Math.random() * 17;
+  comet.sprite.position.set(
+    Math.cos(angle) * radius,
+    -30 + Math.random() * 70,
+    Math.sin(angle) * radius,
+  );
+
+  // Fly roughly tangent to the galaxy, drifting slightly inward.
+  comet.velocity
+    .set(-Math.sin(angle), 0, Math.cos(angle))
+    .multiplyScalar(Math.random() < 0.5 ? 1 : -1)
+    .addScaledVector(comet.sprite.position.clone().normalize(), -(0.2 + Math.random() * 0.35))
+    .normalize()
+    .multiplyScalar(34 + Math.random() * 28);
+
+  comet.sprite.scale.set(comet.length, comet.length * 0.125, 1);
+  comet.material.opacity = 0;
+  comet.material.color.set(
+    Math.random() < 0.4 ? THEMES[currentThemeKey].accent : '#ffffff',
+  );
+  comet.sprite.visible = true;
+}
+
+function updateComets(dt) {
+  nextCometAt -= dt;
+  if (nextCometAt <= 0) {
+    spawnComet();
+    if (Math.random() < 0.35) spawnComet();
+    nextCometAt = 2.4 + Math.random() * 4.4;
+  }
+
+  cometRight.setFromMatrixColumn(camera.matrixWorld, 0);
+  cometUp.setFromMatrixColumn(camera.matrixWorld, 1);
+
+  for (const comet of comets) {
+    if (!comet.active) continue;
+
+    comet.life += dt;
+    const progress = comet.life / comet.maxLife;
+    if (progress >= 1) {
+      comet.active = false;
+      comet.sprite.visible = false;
+      continue;
+    }
+
+    comet.sprite.position.addScaledVector(comet.velocity, dt);
+    comet.material.opacity = Math.sin(Math.PI * Math.min(1, progress * 1.08)) * 0.8;
+
+    cometDir.copy(comet.velocity).normalize();
+    comet.material.rotation = Math.atan2(
+      cometDir.dot(cometUp),
+      cometDir.dot(cometRight),
+    );
+  }
+}
+
+// --- Camera controls ------------------------------------------------------
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.055;
+controls.enablePan = false;
+controls.minDistance = 9;
+controls.maxDistance = 95;
+controls.rotateSpeed = 0.55;
+controls.zoomSpeed = 0.75;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.32;
+controls.target.set(0, 0, 0);
+
+// --- Cinematic tour -------------------------------------------------------
+const TOUR_STOPS = [
+  camera.position.clone(),
+  new THREE.Vector3(27, 6, 21),
+  new THREE.Vector3(2, 46, 6),
+  new THREE.Vector3(-23, 9, -24),
+  camera.position.clone(),
+];
+const TOUR_SEGMENT = 3.4;
+let tourTime = -1;
+
+function startTour() {
+  if (tourTime >= 0) {
+    tourTime = -1;
+    controls.enabled = true;
+    controls.autoRotate = true;
+    toast('tour cancelled');
+    return;
+  }
+  tourTime = 0;
+  controls.enabled = false;
+  controls.autoRotate = false;
+  toast('cinematic tour ◎');
+}
+
+function updateTour(dt) {
+  if (tourTime < 0) return;
+
+  tourTime += dt;
+  const total = (TOUR_STOPS.length - 1) * TOUR_SEGMENT;
+
+  if (tourTime >= total) {
+    tourTime = -1;
+    controls.enabled = true;
+    controls.autoRotate = true;
+    camera.position.copy(TOUR_STOPS[TOUR_STOPS.length - 1]);
+    controls.target.set(0, 0, 0);
+    return;
+  }
+
+  const index = Math.min(TOUR_STOPS.length - 2, Math.floor(tourTime / TOUR_SEGMENT));
+  const t = (tourTime - index * TOUR_SEGMENT) / TOUR_SEGMENT;
+  const eased = t * t * (3 - 2 * t);
+
+  camera.position.lerpVectors(TOUR_STOPS[index], TOUR_STOPS[index + 1], eased);
+  camera.lookAt(0, 0.6, 0);
+}
+
+// --- Post-processing ------------------------------------------------------
+const composer = new EffectComposer(renderer);
+composer.setPixelRatio(renderer.getPixelRatio());
+composer.setSize(window.innerWidth, window.innerHeight);
+
+const renderPass = new RenderPass(scene, camera);
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.9,
+  0.6,
+  0.16,
+);
+const outputPass = new OutputPass();
+
+composer.addPass(renderPass);
+composer.addPass(bloomPass);
+composer.addPass(outputPass);
+
+// --- UI helpers -----------------------------------------------------------
+let toastTimer = 0;
+
+function toast(message, duration = 1700) {
+  toastEl.textContent = message;
+  toastEl.classList.add('show');
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => toastEl.classList.remove('show'), duration);
+}
+
+function hexToRgba(hex, alpha) {
+  const value = Number.parseInt(hex.slice(1), 16);
+  const r = (value >> 16) & 255;
+  const g = (value >> 8) & 255;
+  const b = value & 255;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+let currentThemeKey = 'nebula';
+let bloomBase = THEMES.nebula.bloom;
+
+function applyTheme(key, { announce = true, immediate = false } = {}) {
+  const theme = THEMES[key];
+  if (!theme) return;
+
+  currentThemeKey = key;
+  galaxy.setTheme(theme, immediate);
+  scene.background.set(theme.bg);
+  bloomBase = theme.bloom;
+
+  const root = document.documentElement;
+  root.style.setProperty('--accent', theme.accent);
+  root.style.setProperty('--accent-soft', hexToRgba(theme.accent, 0.16));
+  root.style.setProperty('--bg', theme.bg);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.bg);
+
+  themeButtons.forEach((button) => {
+    const active = button.dataset.theme === key;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+
+  if (announce) toast(`${theme.label} mode`);
+}
+
+themeButtons.forEach((button) => {
+  button.addEventListener('click', () => applyTheme(button.dataset.theme));
+});
+
+// --- Sound ----------------------------------------------------------------
+const audio = new SpaceAudio({
+  onBeat: () => {
+    pulse = Math.max(pulse, 1);
+  },
+});
+
+async function toggleSound() {
+  try {
+    const playing = await audio.toggle();
+    soundButton.classList.toggle('is-active', playing);
+    soundButton.setAttribute('aria-pressed', String(playing));
+    soundLabel.textContent = playing ? 'Sound on' : 'Sound off';
+    toast(playing ? 'beat online ♪' : 'sound off', 1400);
+  } catch (error) {
+    console.error(error);
+    toast('audio unavailable');
+  }
+}
+
+soundButton.addEventListener('click', toggleSound);
+
+// --- Supernova ------------------------------------------------------------
+const SUPERNOVA_DURATION = 4.6;
+let supernovaStart = -1;
+let explode = 0;
+let pulse = 0;
+let elapsed = 0;
+let lastTime = performance.now();
+
+function triggerSupernova() {
+  if (supernovaStart >= 0 && elapsed - supernovaStart < 1.2) return;
+  supernovaStart = elapsed;
+  pulse = Math.max(pulse, 0.6);
+  toast('supernova ✦ everything flies apart', 1900);
+}
+
+supernovaButton.addEventListener('click', triggerSupernova);
+tourButton.addEventListener('click', startTour);
+
+// --- Poking the galaxy ----------------------------------------------------
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const galaxyPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const hitPoint = new THREE.Vector3();
+let pointerDown = null;
+
+canvas.addEventListener('pointerdown', (event) => {
+  pointerDown = {
+    id: event.pointerId,
+    x: event.clientX,
+    y: event.clientY,
+    time: performance.now(),
+  };
+});
+
+canvas.addEventListener('pointerup', (event) => {
+  if (!pointerDown || pointerDown.id !== event.pointerId) return;
+
+  const distance = Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y);
+  const elapsed = performance.now() - pointerDown.time;
+  pointerDown = null;
+
+  if (distance > 6 || elapsed > 500) return;
+  poke(event.clientX, event.clientY);
+});
+
+function poke(clientX, clientY) {
+  pointer.set(
+    (clientX / window.innerWidth) * 2 - 1,
+    -(clientY / window.innerHeight) * 2 + 1,
+  );
+  raycaster.setFromCamera(pointer, camera);
+
+  if (!raycaster.ray.intersectPlane(galaxyPlane, hitPoint)) {
+    hitPoint.set(0, 0, 0);
+  }
+  if (hitPoint.length() > 38) hitPoint.setLength(38);
+
+  const localPoint = galaxy.shock(hitPoint);
+  spawnShockRing(localPoint);
+  spawnClickRipple(clientX, clientY);
+  pulse = Math.max(pulse, 0.4);
+}
+
+const ringGeometry = new THREE.RingGeometry(0.93, 1, 96);
+const shockRings = [];
+
+function spawnShockRing(localPoint) {
+  const theme = THEMES[currentThemeKey];
+  const material = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(theme.accent),
+    transparent: true,
+    opacity: 0.6,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    depthTest: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const mesh = new THREE.Mesh(ringGeometry, material);
+  mesh.position.copy(localPoint);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.scale.setScalar(0.1);
+  mesh.renderOrder = 4;
+  galaxy.group.add(mesh);
+  shockRings.push({ mesh, material, life: 0 });
+}
+
+function spawnClickRipple(x, y) {
+  const ripple = document.createElement('div');
+  ripple.className = 'ripple';
+  ripple.style.left = `${x}px`;
+  ripple.style.top = `${y}px`;
+  document.body.appendChild(ripple);
+  ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
+}
+
+// --- Keyboard -------------------------------------------------------------
+window.addEventListener('keydown', (event) => {
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+  if (event.code === 'Space') {
+    event.preventDefault();
+    triggerSupernova();
+    return;
+  }
+
+  if (event.key.toLowerCase() === 'm') {
+    event.preventDefault();
+    toggleSound();
+    return;
+  }
+
+  if (event.key.toLowerCase() === 't') {
+    event.preventDefault();
+    startTour();
+    return;
+  }
+
+  const number = Number(event.key);
+  if (Number.isInteger(number) && number >= 1 && number <= THEME_KEYS.length) {
+    applyTheme(THEME_KEYS[number - 1]);
+  }
+});
+
+// --- Loop -----------------------------------------------------------------
+function updateShockRings(dt) {
+  for (let i = shockRings.length - 1; i >= 0; i--) {
+    const ring = shockRings[i];
+    ring.life += dt;
+    const progress = ring.life / 1.15;
+
+    if (progress >= 1) {
+      ring.mesh.removeFromParent();
+      ring.material.dispose();
+      shockRings.splice(i, 1);
+      continue;
+    }
+
+    const scale = 0.1 + progress * 24;
+    ring.mesh.scale.setScalar(scale);
+    ring.material.opacity = 0.6 * Math.pow(1 - progress, 1.8);
+  }
+}
+
+function tick() {
+  const now = performance.now();
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+  elapsed += dt;
+
+  controls.update();
+  updateTour(dt);
+  updateComets(dt);
+  galaxy.lookAtTime(elapsed);
+
+  if (supernovaStart >= 0) {
+    const progress = (elapsed - supernovaStart) / SUPERNOVA_DURATION;
+
+    if (progress >= 1) {
+      supernovaStart = -1;
+      explode = 0;
+    } else {
+      explode = Math.pow(Math.sin(Math.PI * Math.max(0, progress)), 0.62);
+    }
+  } else {
+    explode = 0;
+  }
+
+  pulse *= Math.exp(-dt * 6.5);
+  if (pulse < 0.001) pulse = 0;
+
+  updateShockRings(dt);
+  galaxy.update(dt, elapsed, pulse, explode);
+
+  bloomPass.strength = bloomBase + explode * 1.15 + pulse * 0.04;
+
+  composer.render();
+}
+
+applyTheme('nebula', { announce: false, immediate: true });
+renderer.setAnimationLoop(tick);
+
+// --- Resize ---------------------------------------------------------------
+function onResize() {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(width, height);
+
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.setSize(width, height);
+
+  galaxy.uniforms.uPixelRatio.value = renderer.getPixelRatio();
+}
+
+window.addEventListener('resize', onResize);
+
+// Avoid a huge time jump when the tab wakes up.
+document.addEventListener('visibilitychange', () => {
+  lastTime = performance.now();
+});

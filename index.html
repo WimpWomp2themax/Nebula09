@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#04030b" />
+    <meta name="description" content="NEBULA 09 — an interactive 3D galaxy made with three.js. Drag, poke, and blow it up." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>NEBULA 09 — a galaxy you can poke</title>
+  </head>
+  <body>
+    <canvas id="scene" aria-label="Interactive 3D spiral galaxy"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <header class="hud hud-top">
+      <div class="brand">
+        <svg class="brand-star" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <circle cx="24" cy="24" r="20.5" stroke="currentColor" stroke-opacity="0.16" stroke-width="1" />
+          <path d="M28.2 24c3.74 3.17 4.95 9.81 1.64 15.96" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+          <path d="M19.8 24c-3.74-3.17-4.95-9.81-1.64-15.96" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+          <path d="M24 28.2c-3.17 3.74-9.81 4.95-15.96 1.64" stroke="currentColor" stroke-opacity="0.6" stroke-width="2" stroke-linecap="round" />
+          <path d="M24 19.8c3.17-3.74 9.81-4.95 15.96-1.64" stroke="currentColor" stroke-opacity="0.6" stroke-width="2" stroke-linecap="round" />
+          <circle cx="24" cy="24" r="2.4" fill="currentColor" />
+          <circle cx="36" cy="36" r="1.1" fill="currentColor" opacity="0.8" />
+          <circle cx="12" cy="12" r="1.1" fill="currentColor" opacity="0.8" />
+        </svg>
+        <div>
+          <h1>NEBULA <span>09</span></h1>
+          <p>a galaxy you can poke</p>
+        </div>
+      </div>
+      <div class="stats">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span><span id="star-count">95,000</span> stars</span>
+      </div>
+    </header>
+
+    <div class="hud hints" aria-hidden="true">
+      <span><b>DRAG</b> orbit</span>
+      <span><b>SCROLL</b> zoom</span>
+      <span><b>CLICK</b> gravity wave</span>
+    </div>
+
+    <div class="hud dock-wrap">
+      <div class="dock" role="toolbar" aria-label="Galaxy controls">
+        <div class="themes" role="group" aria-label="Color theme">
+          <button class="chip theme is-active" data-theme="nebula" aria-pressed="true">
+            <span class="swatch" style="--swatch: #ff5ea8" aria-hidden="true"></span>Nebula
+          </button>
+          <button class="chip theme" data-theme="lava" aria-pressed="false">
+            <span class="swatch" style="--swatch: #ff7a18" aria-hidden="true"></span>Lava
+          </button>
+          <button class="chip theme" data-theme="ice" aria-pressed="false">
+            <span class="swatch" style="--swatch: #7ee8ff" aria-hidden="true"></span>Ice
+          </button>
+          <button class="chip theme" data-theme="toxic" aria-pressed="false">
+            <span class="swatch" style="--swatch: #9dff3c" aria-hidden="true"></span>Toxic
+          </button>
+        </div>
+        <span class="sep" aria-hidden="true"></span>
+        <button class="chip" id="supernova">
+          <span class="glyph" aria-hidden="true">✦</span>Supernova
+        </button>
+        <button class="chip" id="tour">
+          <span class="glyph" aria-hidden="true">◎</span>Tour
+        </button>
+        <button class="chip" id="sound" aria-pressed="false">
+          <span class="glyph sound-glyph" aria-hidden="true">♪</span><span id="sound-label">Sound off</span>
+        </button>
+      </div>
+      <p class="dock-note">keys 1–4 themes · space supernova · t tour · m sound</p>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
