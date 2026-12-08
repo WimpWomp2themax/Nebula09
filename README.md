@@ -18,10 +18,10 @@ Build the executable yourself with `npm run build:exe` — it lands in `release/
 
 ## Linux app (Debian / Ubuntu)
 
-Download **[nebula09_1.0.0_all.deb](https://github.com/WimpWomp2themax/test-repo/releases/latest/download/nebula09_1.0.0_all.deb)** and install it:
+Download **[nebula09_1.0.1_all.deb](https://github.com/WimpWomp2themax/test-repo/releases/latest/download/nebula09_1.0.1_all.deb)** and install it:
 
 ```bash
-sudo apt install ./nebula09_1.0.0_all.deb
+sudo apt install ./nebula09_1.0.1_all.deb
 ```
 
 Then open **NEBULA 09** from your app menu, or run `nebula09` in a terminal.

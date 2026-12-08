@@ -116,13 +116,13 @@ const NEBULA_VERTEX_SHADER = /* glsl */ `
     gl_Position = projectionMatrix * mvPosition;
 
     gl_PointSize = uSize * aScale * uPixelRatio * (30.0 / max(0.001, -mvPosition.z));
-    gl_PointSize *= 1.0 + uPulse * 0.45;
+    gl_PointSize *= 1.0 + uPulse * 0.32;
     gl_PointSize = max(gl_PointSize, 1.0);
 
     vColor = aColor * (0.8 + 0.35 * sin(aRandom * 31.0 + uTime * 0.9));
     vAlpha = 0.45 + 0.35 * sin(uTime * 1.1 + aRandom * 40.0);
     vAlpha *= 0.7 + min(aScale, 2.0) * 0.2;
-    vAlpha *= 1.0 + uPulse * 0.8;
+    vAlpha *= 1.0 + uPulse * 0.45;
   }
 `;
 
@@ -340,19 +340,44 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
   group.add(ring2);
 
   // --- Nebula haze --------------------------------------------------------
-  // Three seeded cloud textures + three depth layers create a much richer
-  // sky: clouds inside the disc, a halo around it, and far-off nebula banks.
+  // Five seeded cloud textures and four depth layers create a much richer
+  // sky: showpiece clouds in the disc, a halo around it, and far-off banks.
+  // Phones get fewer (but still plenty) of the big clouds.
+  const isMobile = count < 60000;
   const nebulaTextures = [
     makeNebulaTexture(11),
     makeNebulaTexture(29),
     makeNebulaTexture(73),
+    makeNebulaTexture(157),
+    makeNebulaTexture(211),
   ];
 
   const clouds = [];
   const cloudZones = [
-    { count: 14, rMin: 5, rMax: 24, ySpread: 3, sMin: 12, sMax: 30, oMin: 0.08, oMax: 0.16 },
-    { count: 12, rMin: 27, rMax: 46, ySpread: 7, sMin: 20, sMax: 40, oMin: 0.06, oMax: 0.12 },
-    { count: 6, rMin: 60, rMax: 100, ySpread: 16, sMin: 34, sMax: 64, oMin: 0.025, oMax: 0.055 },
+    // The big, obvious nebulas you see first: large, colorful, close in.
+    {
+      count: isMobile ? 3 : 5,
+      rMin: 9,
+      rMax: 30,
+      ySpread: 2.5,
+      sMin: 30,
+      sMax: 48,
+      oMin: 0.09,
+      oMax: 0.17,
+      main: true,
+    },
+    {
+      count: isMobile ? 15 : 20,
+      rMin: 4,
+      rMax: 24,
+      ySpread: 3,
+      sMin: 12,
+      sMax: 30,
+      oMin: 0.075,
+      oMax: 0.16,
+    },
+    { count: isMobile ? 12 : 16, rMin: 27, rMax: 46, ySpread: 7, sMin: 20, sMax: 40, oMin: 0.06, oMax: 0.12 },
+    { count: isMobile ? 4 : 6, rMin: 60, rMax: 100, ySpread: 16, sMin: 34, sMax: 64, oMin: 0.025, oMax: 0.055 },
   ];
 
   let cloudIndex = 0;
@@ -388,8 +413,9 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
         sx,
         sy,
         phase: Math.random() * Math.PI * 2,
-        spin: (Math.random() - 0.5) * 0.025,
+        spin: (Math.random() - 0.5) * (zone.main ? 0.018 : 0.025),
         paletteIndex: cloudIndex % theme.nebula.length,
+        main: Boolean(zone.main),
       });
 
       cloudIndex++;
@@ -594,7 +620,7 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
   // The soft sprites provide the haze; these points are the individual
   // specks of gas inside it. They ride the same gravity wave as the stars,
   // so a poke ripples through a cloud instead of sliding the whole sprite.
-  const moteCount = Math.round(count * 0.09);
+  const moteCount = Math.round(count * 0.1);
   const motePositions = new Float32Array(moteCount * 3);
   const moteColors = new Float32Array(moteCount * 3);
   const moteTargets = new Float32Array(moteCount * 3);
@@ -604,6 +630,7 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
   const moteBrightness = new Float32Array(moteCount);
 
   const paletteColors = theme.nebula.map((hex) => new THREE.Color(hex));
+  const mainClouds = clouds.filter((cloud) => cloud.main);
 
   for (let i = 0; i < moteCount; i++) {
     const roll = Math.random();
@@ -613,9 +640,13 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
     let z;
 
     if (roll < 0.72) {
-      // Soft cloud: fill a flattened ellipsoid.
-      parent = clouds[Math.floor(Math.random() * clouds.length)];
-      const spread = Math.max(parent.sx, parent.sy) * (0.26 + Math.random() * 0.3);
+      // Soft cloud: fill a flattened ellipsoid. Give the big showpiece
+      // nebulas a little extra share so they sparkle as much as they glow.
+      const pool =
+        mainClouds.length > 0 && Math.random() < 0.38 ? mainClouds : clouds;
+      parent = pool[Math.floor(Math.random() * pool.length)];
+      const spread =
+        Math.max(parent.sx, parent.sy) * (0.24 + Math.random() * 0.32);
       const angle = Math.random() * Math.PI * 2;
       const radius = Math.pow(Math.random(), 0.55) * spread;
       x = parent.baseX + Math.cos(angle) * radius;
@@ -823,11 +854,11 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
       cloud.material.rotation += cloud.spin * dt + cloud.swirl * kick * dt * 1.8;
       cloud.material.opacity = Math.min(
         1,
-        cloud.baseOpacity * (1 + kick * 1.0 + explode * 0.25 + pulse * 0.45),
+        cloud.baseOpacity * (1 + kick * 0.5 + explode * 0.2 + pulse * 0.25),
       );
 
       const breathe = 1 + Math.sin(time * 0.16 + cloud.phase) * 0.035;
-      const kickScale = 1 + kick * 0.28 + explode * 0.18 + pulse * 0.08;
+      const kickScale = 1 + kick * 0.2 + explode * 0.18 + pulse * 0.06;
       cloud.sprite.scale.set(
         cloud.sx * breathe * kickScale,
         cloud.sy * breathe * kickScale,
@@ -848,7 +879,7 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
       ring.material.rotation += ring.spin * dt + ring.swirl * kick * dt * 1.4;
       ring.material.opacity = Math.min(
         1,
-        ring.baseOpacity * (1 + kick * 0.9 + explode * 0.3 + pulse * 0.6),
+        ring.baseOpacity * (1 + kick * 0.6 + explode * 0.25 + pulse * 0.35),
       );
 
       const breathe = 1 + Math.sin(time * 0.11 + ring.phase) * 0.04;
@@ -889,7 +920,7 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
         1,
         knot.baseOpacity *
           (0.72 + Math.sin(time * 1.4 + knot.phase) * 0.28) *
-          (1 + kick * 1.8 + explode * 0.4 + pulse * 0.5),
+          (1 + kick * 1.15 + explode * 0.4 + pulse * 0.3),
       );
       knot.material.rotation += knot.spin * dt + knot.swirl * kick * dt * 3;
 
@@ -918,7 +949,7 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
         pillar.swirl * kick * 0.25;
       pillar.material.opacity = Math.min(
         1,
-        pillar.baseOpacity * (1 + kick * 1.1 + explode * 0.3 + pulse * 0.5),
+        pillar.baseOpacity * (1 + kick * 0.7 + explode * 0.25 + pulse * 0.3),
       );
 
       const breathe = 1 + Math.sin(time * 0.14 + pillar.phase) * 0.05;
