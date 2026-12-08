@@ -4,6 +4,8 @@
 
 An interactive 3D spiral galaxy you can poke, spin, recolor, and blow up.
 
+**[Play it live →](https://wimpwomp2themax.github.io/test-repo/)**
+
 Built with **three.js** and **Vite**. Every star, glow, ring, and synth note is generated in code — there are no images or audio files hiding in here.
 
 ## Windows app
