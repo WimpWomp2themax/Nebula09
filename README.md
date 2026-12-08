@@ -16,6 +16,20 @@ Download **[NEBULA09.exe](https://github.com/WimpWomp2themax/test-repo/releases/
 
 Build the executable yourself with `npm run build:exe` — it lands in `release/NEBULA09.exe`.
 
+## Linux app (Debian / Ubuntu)
+
+Download **[nebula09_1.0.0_all.deb](https://github.com/WimpWomp2themax/test-repo/releases/latest/download/nebula09_1.0.0_all.deb)** and install it:
+
+```bash
+sudo apt install ./nebula09_1.0.0_all.deb
+```
+
+Then open **NEBULA 09** from your app menu, or run `nebula09` in a terminal.
+
+- It serves itself at <http://localhost:4173>; keep the terminal window open while you play.
+- Use `nebula09 --lan` to let an iPad or phone on the same Wi-Fi connect.
+- Build the package yourself with `npm run build:deb` — it lands in `release/`.
+
 ## Run it from source
 
 ```bash
@@ -62,5 +76,7 @@ Keyboard shortcuts: `1`–`4` change theme, `Space` triggers a supernova, `T` st
 - `src/themes.js` — all four color palettes.
 - `desktop/launcher.cjs` — the tiny local server inside the Windows app; it serves the built game from memory and opens the browser.
 - `desktop/build-exe.mjs` — bundles `dist/` and the launcher into one `NEBULA09.exe`, then stamps the galaxy icon.
+- `desktop/launch.py` — the Linux launcher; serves the installed game and opens the default browser.
+- `desktop/build-deb.mjs` — assembles the `.deb`, desktop entry, icon, and `nebula09` command.
 
 Made for poking. ✦

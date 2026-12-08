@@ -155,4 +155,9 @@ entry.writeUInt32LE(header.length + entry.length, 12);
 const ico = Buffer.concat([header, entry, png]);
 const out = path.join(__dirname, 'nebula.ico');
 fs.writeFileSync(out, ico);
+
+const pngOut = path.join(__dirname, 'nebula.png');
+fs.writeFileSync(pngOut, png);
+
 console.log(`icon: ${out} (${(ico.length / 1024).toFixed(1)} KB)`);
+console.log(`icon: ${pngOut} (${(png.length / 1024).toFixed(1)} KB)`);

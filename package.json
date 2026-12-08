@@ -10,7 +10,8 @@
     "start": "node server.js",
     "serve": "npm run build && npm start",
     "preview": "vite preview --host",
-    "build:exe": "node desktop/build-exe.mjs"
+    "build:exe": "node desktop/build-exe.mjs",
+    "build:deb": "node desktop/build-deb.mjs"
   },
   "dependencies": {
     "@fontsource/orbitron": "^5.3.0",
