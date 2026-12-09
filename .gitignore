@@ -8,3 +8,4 @@ desktop/nebula.png
 .DS_Store
 .tmp-*
 version.cjs
+__pycache__/
