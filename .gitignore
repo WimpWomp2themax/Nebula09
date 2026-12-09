@@ -1,0 +1,11 @@
+node_modules
+dist
+release
+build
+desktop/assets.cjs
+desktop/nebula.ico
+desktop/nebula.png
+.DS_Store
+.tmp-*
+version.cjs
+__pycache__/
