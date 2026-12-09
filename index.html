@@ -7,8 +7,8 @@
     <meta name="description" content="NEBULA 09 — an interactive 3D galaxy made with three.js. Drag, poke, and blow it up." />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <title>NEBULA 09 — a galaxy you can poke</title>
-    <script type="module" crossorigin src="./assets/index-kaJ4iJTI.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BhdbgY4Z.css">
+    <script type="module" crossorigin src="./assets/index-DpiPX3e_.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DO2WEZ6f.css">
   </head>
   <body>
     <canvas id="scene" aria-label="Interactive 3D spiral galaxy"></canvas>
@@ -113,15 +113,21 @@
             class="vault-close"
             type="button"
             data-vault-close
-            aria-label="Close Nebula Vault"
+            aria-label="Exit the Nebula Vault"
           >
-            ×
+            <span>Exit</span>
+            <span class="vault-close-glyph" aria-hidden="true">✕</span>
           </button>
         </header>
         <p class="vault-sub">
           Nine hidden nebulas. Pick one and the whole galaxy changes.
         </p>
         <div class="vault-grid" id="vault-grid"></div>
+        <button class="vault-exit" type="button" data-vault-close>
+          <span class="vault-exit-arrow" aria-hidden="true">←</span>
+          Exit the vault
+        </button>
+        <p class="vault-note">the Esc key closes this too</p>
       </section>
     </div>
 
