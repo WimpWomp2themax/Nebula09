@@ -114,7 +114,7 @@ export class SpaceAudio {
     const now = this.ctx.currentTime;
     this.master.gain.cancelScheduledValues(now);
     this.master.gain.setValueAtTime(this.master.gain.value, now);
-    this.master.gain.linearRampToValueAtTime(this.enabled ? 0.5 : 0, now + 0.3);
+    this.master.gain.linearRampToValueAtTime(this.enabled ? 0.62 : 0, now + 0.3);
 
     if (this.enabled) {
       this.#start();
