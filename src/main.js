@@ -407,6 +407,11 @@ const VAULT_RESET_MS = 1400;
 let vaultTaps = 0;
 let vaultTapTimer = 0;
 let vaultOpen = false;
+let vaultOpenedAt = 0;
+
+// Taps that opened the vault keep landing on the backdrop for a moment.
+// Ignore those so a fast tapper doesn't close the menu they just opened.
+const VAULT_CLOSE_GRACE_MS = 900;
 
 function applyNebulaPreset(preset) {
   activePresetKey = preset.key;
@@ -470,6 +475,7 @@ NEBULA_PRESETS.forEach((preset, index) => {
 function openVault() {
   if (vaultOpen) return;
   vaultOpen = true;
+  vaultOpenedAt = performance.now();
   vault.classList.add('is-open');
   vault.setAttribute('aria-hidden', 'false');
   [...vaultGrid.children].forEach((card) => {
@@ -488,6 +494,11 @@ function closeVault() {
 }
 
 vault.addEventListener('click', (event) => {
+  if (event.target.classList.contains('vault-backdrop')) {
+    if (performance.now() - vaultOpenedAt >= VAULT_CLOSE_GRACE_MS) closeVault();
+    return;
+  }
+
   if (event.target.closest('[data-vault-close]')) closeVault();
 });
 
