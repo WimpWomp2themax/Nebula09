@@ -73,7 +73,9 @@ fs.mkdirSync(path.join(release), { recursive: true });
 copyTree(dist, path.join(stage, 'opt', packageName, 'dist'));
 write(
   path.join(stage, 'opt', packageName, 'launch.py'),
-  fs.readFileSync(path.join(here, 'launch.py')),
+  fs
+    .readFileSync(path.join(here, 'launch.py'), 'utf8')
+    .replaceAll('__NEBULA_VERSION__', version),
   0o755,
 );
 

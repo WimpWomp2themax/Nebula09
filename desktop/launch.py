@@ -157,7 +157,7 @@ def main() -> int:
     parser.add_argument("--lan", action="store_true", help="let other devices on your Wi-Fi connect")
     parser.add_argument("--port", type=int, default=4173, help="port to serve on (default: 4173)")
     parser.add_argument("--no-browser", action="store_true", help="do not open a browser automatically")
-    parser.add_argument("--version", action="version", version="NEBULA 09 1.0.0")
+    parser.add_argument("--version", action="version", version="NEBULA 09 __NEBULA_VERSION__")
     args = parser.parse_args()
 
     if not os.path.isfile(os.path.join(DIST, "index.html")):
