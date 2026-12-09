@@ -13,6 +13,7 @@ import '@fontsource/space-grotesk/500.css';
 import './style.css';
 
 import { THEMES, THEME_KEYS } from './themes.js';
+import { NEBULA_PRESETS } from './nebulaPresets.js';
 import { createGalaxy } from './galaxy.js';
 import { SpaceAudio } from './audio.js';
 
@@ -24,6 +25,10 @@ const soundLabel = document.querySelector('#sound-label');
 const supernovaButton = document.querySelector('#supernova');
 const tourButton = document.querySelector('#tour');
 const themeButtons = [...document.querySelectorAll('.theme')];
+const brandStar = document.querySelector('#brand-star');
+const vault = document.querySelector('#nebula-vault');
+const vaultGrid = document.querySelector('#vault-grid');
+const vaultClose = document.querySelector('.vault-close');
 
 const isSmallScreen = window.matchMedia('(max-width: 720px)').matches;
 const starCount = isSmallScreen ? 42000 : 95000;
@@ -221,7 +226,7 @@ function spawnComet() {
   comet.sprite.scale.set(comet.length, comet.length * 0.125, 1);
   comet.material.opacity = 0;
   comet.material.color.set(
-    Math.random() < 0.4 ? THEMES[currentThemeKey].accent : '#ffffff',
+    Math.random() < 0.4 ? currentTheme.accent : '#ffffff',
   );
   comet.sprite.visible = true;
 }
@@ -356,14 +361,19 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-let currentThemeKey = 'nebula';
+let currentTheme = THEMES.nebula;
+let activePresetKey = null;
 let bloomBase = THEMES.nebula.bloom;
 
 function applyTheme(key, { announce = true, immediate = false } = {}) {
   const theme = THEMES[key];
   if (!theme) return;
 
-  currentThemeKey = key;
+  currentTheme = theme;
+  activePresetKey = null;
+  vaultGrid?.querySelectorAll('.vault-card.is-active').forEach((card) => {
+    card.classList.remove('is-active');
+  });
   galaxy.setTheme(theme, immediate);
   scene.background.set(theme.bg);
   bloomBase = theme.bloom;
@@ -385,6 +395,124 @@ function applyTheme(key, { announce = true, immediate = false } = {}) {
 
 themeButtons.forEach((button) => {
   button.addEventListener('click', () => applyTheme(button.dataset.theme));
+});
+
+// --- Secret Nebula Vault --------------------------------------------------
+// Seven taps on the logo unlock nine hidden nebulas.
+const VAULT_TAPS = 7;
+const VAULT_RESET_MS = 1400;
+let vaultTaps = 0;
+let vaultTapTimer = 0;
+let vaultOpen = false;
+
+function applyNebulaPreset(preset) {
+  activePresetKey = preset.key;
+  currentTheme = preset;
+
+  galaxy.setTheme(preset, false);
+  scene.background.set(preset.bg);
+  bloomBase = preset.bloom;
+
+  const root = document.documentElement;
+  root.style.setProperty('--accent', preset.accent);
+  root.style.setProperty('--accent-soft', hexToRgba(preset.accent, 0.16));
+  root.style.setProperty('--bg', preset.bg);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', preset.bg);
+
+  themeButtons.forEach((button) => {
+    button.classList.remove('is-active');
+    button.setAttribute('aria-pressed', 'false');
+  });
+
+  [...vaultGrid.children].forEach((card) => {
+    card.classList.toggle('is-active', card.dataset.preset === preset.key);
+  });
+
+  pulse = Math.max(pulse, 0.55);
+  galaxy.stirNebulae(new THREE.Vector3(0, 0, 0), Infinity, 0.5);
+  toast(`✦ ${preset.label} nebula unlocked`, 2200);
+}
+
+function makeVaultCard(preset, index) {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'vault-card';
+  card.dataset.preset = preset.key;
+  card.style.setProperty('--c1', preset.nebula[0]);
+  card.style.setProperty('--c2', preset.nebula[1]);
+  card.style.setProperty('--c3', preset.nebula[2]);
+  card.style.setProperty('--card-bg', preset.bg);
+  card.style.setProperty('--card-accent', preset.accent);
+  card.innerHTML = `
+    <span class="vault-swatch" aria-hidden="true"></span>
+    <span class="vault-card-body">
+      <span>
+        <span class="vault-name">${preset.label}</span>
+        <span class="vault-subtitle">${preset.subtitle}</span>
+      </span>
+      <span class="vault-num">${String(index + 1).padStart(2, '0')}</span>
+    </span>
+  `;
+  card.addEventListener('click', () => {
+    applyNebulaPreset(preset);
+    closeVault();
+  });
+  return card;
+}
+
+NEBULA_PRESETS.forEach((preset, index) => {
+  vaultGrid.appendChild(makeVaultCard(preset, index));
+});
+
+function openVault() {
+  if (vaultOpen) return;
+  vaultOpen = true;
+  vault.classList.add('is-open');
+  vault.setAttribute('aria-hidden', 'false');
+  [...vaultGrid.children].forEach((card) => {
+    card.classList.toggle('is-active', card.dataset.preset === activePresetKey);
+  });
+  toast('✦ the nebula vault opens', 1800);
+  vaultClose?.focus({ preventScroll: true });
+}
+
+function closeVault() {
+  if (!vaultOpen) return;
+  vaultOpen = false;
+  vault.classList.remove('is-open');
+  vault.setAttribute('aria-hidden', 'true');
+  brandStar?.focus({ preventScroll: true });
+}
+
+vault.addEventListener('click', (event) => {
+  if (event.target.closest('[data-vault-close]')) closeVault();
+});
+
+function registerLogoPress() {
+  vaultTaps += 1;
+  window.clearTimeout(vaultTapTimer);
+  vaultTapTimer = window.setTimeout(() => {
+    vaultTaps = 0;
+  }, VAULT_RESET_MS);
+
+  brandStar.classList.remove('logo-press');
+  void brandStar.getBoundingClientRect();
+  brandStar.classList.add('logo-press');
+  window.setTimeout(() => brandStar.classList.remove('logo-press'), 320);
+
+  if (vaultTaps >= VAULT_TAPS) {
+    vaultTaps = 0;
+    window.clearTimeout(vaultTapTimer);
+    openVault();
+  }
+}
+
+brandStar.addEventListener('click', registerLogoPress);
+brandStar.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    registerLogoPress();
+  }
 });
 
 // --- Sound ----------------------------------------------------------------
@@ -478,7 +606,7 @@ const ringGeometry = new THREE.RingGeometry(0.93, 1, 96);
 const shockRings = [];
 
 function spawnShockRing(localPoint) {
-  const theme = THEMES[currentThemeKey];
+  const theme = currentTheme;
   const material = new THREE.MeshBasicMaterial({
     color: new THREE.Color(theme.accent),
     transparent: true,
@@ -509,6 +637,26 @@ function spawnClickRipple(x, y) {
 // --- Keyboard -------------------------------------------------------------
 window.addEventListener('keydown', (event) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+  if (vaultOpen) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeVault();
+      return;
+    }
+
+    const presetIndex = Number(event.key);
+    if (
+      Number.isInteger(presetIndex) &&
+      presetIndex >= 1 &&
+      presetIndex <= NEBULA_PRESETS.length
+    ) {
+      event.preventDefault();
+      applyNebulaPreset(NEBULA_PRESETS[presetIndex - 1]);
+      closeVault();
+    }
+    return;
+  }
 
   if (event.code === 'Space') {
     event.preventDefault();

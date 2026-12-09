@@ -14,7 +14,15 @@
 
     <header class="hud hud-top">
       <div class="brand">
-        <svg class="brand-star" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <svg
+          class="brand-star"
+          id="brand-star"
+          viewBox="0 0 48 48"
+          fill="none"
+          role="button"
+          tabindex="0"
+          aria-label="NEBULA 09 logo"
+        >
           <circle cx="24" cy="24" r="20.5" stroke="currentColor" stroke-opacity="0.16" stroke-width="1" />
           <path d="M28.2 24c3.74 3.17 4.95 9.81 1.64 15.96" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
           <path d="M19.8 24c-3.74-3.17-4.95-9.81-1.64-15.96" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
@@ -72,6 +80,35 @@
     </div>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <div class="vault" id="nebula-vault" aria-hidden="true">
+      <div class="vault-backdrop" data-vault-close></div>
+      <section
+        class="vault-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="vault-title"
+      >
+        <header class="vault-head">
+          <div>
+            <p class="vault-kicker">secret unlocked · 7 taps</p>
+            <h2 id="vault-title">Nebula Vault</h2>
+          </div>
+          <button
+            class="vault-close"
+            type="button"
+            data-vault-close
+            aria-label="Close Nebula Vault"
+          >
+            ×
+          </button>
+        </header>
+        <p class="vault-sub">
+          Nine hidden nebulas. Pick one and the whole galaxy changes.
+        </p>
+        <div class="vault-grid" id="vault-grid"></div>
+      </section>
+    </div>
 
     <script type="module" src="/src/main.js"></script>
   </body>
