@@ -22,6 +22,29 @@ from urllib.parse import unquote, urlparse
 APP_ROOT = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(APP_ROOT, "dist")
 
+# Stamped by desktop/build-deb.mjs. The placeholders are what you get when
+# running this file straight from a source checkout.
+VERSION = "__NEBULA_VERSION__"
+REPO = "__NEBULA_REPO__"
+
+
+def current_version() -> str:
+    if VERSION.startswith("__"):
+        return "dev"
+    return VERSION
+
+
+def version_tuple(value: str) -> tuple[int, ...]:
+    parts = []
+    for chunk in str(value).lstrip("vV").split("."):
+        digits = "".join(character for character in chunk if character.isdigit())
+        parts.append(int(digits) if digits else 0)
+    return tuple(parts)
+
+
+def newer_version(remote: str, local: str) -> bool:
+    return version_tuple(remote) > version_tuple(local)
+
 EXTRA_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
@@ -51,7 +74,7 @@ BANNER = r"""
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
-    server_version = "NEBULA09/1.0"
+    server_version = f"NEBULA09/{current_version()}"
 
     def log_message(self, fmt, *args):  # keep the terminal calm
         if os.environ.get("NEBULA09_VERBOSE"):
@@ -149,6 +172,46 @@ def open_browser(url: str) -> None:
         pass
 
 
+def check_for_updates() -> None:
+    """Ask GitHub for the latest release in the background. Silent when offline."""
+    if not REPO or REPO.startswith("__") or os.environ.get("NEBULA09_NO_UPDATE_CHECK"):
+        return
+
+    def worker() -> None:
+        try:
+            import json
+            import urllib.request
+
+            request = urllib.request.Request(
+                f"https://api.github.com/repos/{REPO}/releases/latest",
+                headers={
+                    "User-Agent": f"NEBULA09/{current_version()}",
+                    "Accept": "application/vnd.github+json",
+                },
+            )
+            with urllib.request.urlopen(request, timeout=5) as response:
+                release = json.load(response)
+
+            latest = str(release.get("tag_name", "")).lstrip("vV")
+            if not latest or not newer_version(latest, current_version()):
+                return
+
+            url = release.get("html_url") or f"https://github.com/{REPO}/releases/latest"
+            print()
+            print(f"  ✦ Update available: v{latest}   (you have v{current_version()})")
+            print(f"    {url}")
+            print()
+        except Exception:
+            pass
+
+    try:
+        import threading
+
+        threading.Thread(target=worker, daemon=True).start()
+    except Exception:
+        pass
+
+
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(line_buffering=True)
@@ -157,7 +220,7 @@ def main() -> int:
     parser.add_argument("--lan", action="store_true", help="let other devices on your Wi-Fi connect")
     parser.add_argument("--port", type=int, default=4173, help="port to serve on (default: 4173)")
     parser.add_argument("--no-browser", action="store_true", help="do not open a browser automatically")
-    parser.add_argument("--version", action="version", version="NEBULA 09 __NEBULA_VERSION__")
+    parser.add_argument("--version", action="version", version=f"NEBULA 09 {current_version()}")
     args = parser.parse_args()
 
     if not os.path.isfile(os.path.join(DIST, "index.html")):
@@ -184,6 +247,7 @@ def main() -> int:
 
     print(BANNER)
     print("  An interactive galaxy you can poke.")
+    print(f"  v{current_version()}")
     print()
     print(f"  Opening {url}")
 
@@ -200,6 +264,8 @@ def main() -> int:
         raise KeyboardInterrupt
 
     signal.signal(signal.SIGTERM, stop)
+
+    check_for_updates()
 
     if not args.no_browser:
         open_browser(url)

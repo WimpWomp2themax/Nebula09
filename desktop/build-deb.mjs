@@ -75,7 +75,8 @@ write(
   path.join(stage, 'opt', packageName, 'launch.py'),
   fs
     .readFileSync(path.join(here, 'launch.py'), 'utf8')
-    .replaceAll('__NEBULA_VERSION__', version),
+    .replaceAll('__NEBULA_VERSION__', version)
+    .replaceAll('__NEBULA_REPO__', 'WimpWomp2themax/Nebula09'),
   0o755,
 );
 
@@ -126,7 +127,7 @@ Installed-Size: ${size}
 Depends: python3, xdg-utils
 Section: games
 Priority: optional
-Homepage: https://github.com/WimpWomp2themax/test-repo
+Homepage: https://github.com/WimpWomp2themax/Nebula09
 Description: interactive 3D galaxy you can poke
  NEBULA 09 is a procedurally generated spiral galaxy built with three.js.
  Spin it, recolor it, fire gravity waves, trigger a supernova, and fly a

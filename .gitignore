@@ -7,3 +7,4 @@ desktop/nebula.ico
 desktop/nebula.png
 .DS_Store
 .tmp-*
+version.cjs

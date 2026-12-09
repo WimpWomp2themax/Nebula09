@@ -16,6 +16,7 @@ import { THEMES, THEME_KEYS } from './themes.js';
 import { NEBULA_PRESETS } from './nebulaPresets.js';
 import { createGalaxy } from './galaxy.js';
 import { SpaceAudio } from './audio.js';
+import { appVersion, checkForUpdates } from './updateCheck.js';
 
 const canvas = document.querySelector('#scene');
 const starCountEl = document.querySelector('#star-count');
@@ -29,6 +30,8 @@ const brandStar = document.querySelector('#brand-star');
 const vault = document.querySelector('#nebula-vault');
 const vaultGrid = document.querySelector('#vault-grid');
 const vaultClose = document.querySelector('.vault-close');
+const updateChip = document.querySelector('#update-chip');
+const updateLabel = document.querySelector('#update-label');
 
 const isSmallScreen = window.matchMedia('(max-width: 720px)').matches;
 const starCount = isSmallScreen ? 42000 : 95000;
@@ -536,6 +539,24 @@ async function toggleSound() {
 }
 
 soundButton.addEventListener('click', toggleSound);
+
+// --- Updates --------------------------------------------------------------
+console.info(`NEBULA 09 v${appVersion}`);
+
+async function runUpdateCheck() {
+  const update = await checkForUpdates();
+  if (!update || !updateChip) return;
+
+  updateChip.href = update.url;
+  updateChip.title = `NEBULA 09 v${update.version} is ready to download`;
+  updateLabel.textContent = `v${update.version} is out`;
+  updateChip.hidden = false;
+}
+
+window.setTimeout(runUpdateCheck, 1500);
+window.addEventListener('online', () => {
+  if (updateChip && updateChip.hidden) runUpdateCheck();
+});
 
 // --- Supernova ------------------------------------------------------------
 const SUPERNOVA_DURATION = 4.6;

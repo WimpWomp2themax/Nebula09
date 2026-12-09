@@ -9,9 +9,18 @@
  */
 
 const http = require('node:http');
+const https = require('node:https');
 const { spawn } = require('node:child_process');
 const { networkInterfaces } = require('node:os');
 const assets = require('./assets.cjs');
+
+// Written by build-exe.mjs so the executable knows what it is.
+let APP = { version: '0.0.0', repo: 'WimpWomp2themax/Nebula09' };
+try {
+  APP = require('./version.cjs');
+} catch {
+  // Running unpackaged; the console still works without a version stamp.
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -49,6 +58,74 @@ function pathnameCache(pathname) {
   return pathname.startsWith('/assets/')
     ? 'public, max-age=31536000, immutable'
     : 'no-cache';
+}
+
+function versionParts(value) {
+  return String(value)
+    .replace(/^v/i, '')
+    .split(/[.+-]/)
+    .map((part) => Number.parseInt(part, 10) || 0);
+}
+
+function isNewerVersion(remote, local) {
+  const a = versionParts(remote);
+  const b = versionParts(local);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = a[i] || 0;
+    const y = b[i] || 0;
+    if (x !== y) return x > y;
+  }
+  return false;
+}
+
+// Quietly ask GitHub for the latest release. Offline or rate-limited runs
+// simply print nothing.
+function checkForUpdates() {
+  if (!APP.repo || process.env.NEBULA09_NO_UPDATE_CHECK) return;
+
+  const request = https.get(
+    `https://api.github.com/repos/${APP.repo}/releases/latest`,
+    {
+      headers: {
+        'User-Agent': `NEBULA09/${APP.version}`,
+        Accept: 'application/vnd.github+json',
+      },
+      timeout: 5000,
+    },
+    (response) => {
+      if (response.statusCode !== 200) {
+        response.resume();
+        return;
+      }
+
+      let body = '';
+      response.setEncoding('utf8');
+      response.on('data', (chunk) => {
+        body += chunk;
+        if (body.length > 262144) request.destroy();
+      });
+      response.on('end', () => {
+        try {
+          const release = JSON.parse(body);
+          const latest = String(release.tag_name || '').replace(/^v/i, '');
+          if (!latest || !isNewerVersion(latest, APP.version)) return;
+          const url =
+            typeof release.html_url === 'string'
+              ? release.html_url
+              : `https://github.com/${APP.repo}/releases/latest`;
+          console.log('');
+          console.log(`  ✦ Update available: v${latest}   (you have v${APP.version})`);
+          console.log(`    ${url}`);
+          console.log('');
+        } catch {
+          // Malformed response; ignore it.
+        }
+      });
+    },
+  );
+
+  request.on('timeout', () => request.destroy());
+  request.on('error', () => {});
 }
 
 function start(port, attempt = 0) {
@@ -114,6 +191,7 @@ function start(port, attempt = 0) {
     console.log('  ╚═╝  ╚═══╝╚══════╝╚═════╝  ╚═════╝ ╚══════╝╚═╝  ╚═╝   ╚═════╝  ╚════╝');
     console.log('');
     console.log('  An interactive galaxy you can poke.');
+    console.log(`  v${APP.version}`);
     console.log('');
     console.log(`  Opening ${url}`);
 
@@ -147,6 +225,8 @@ function start(port, attempt = 0) {
     } catch {
       // If the browser cannot be opened automatically, the URL above still works.
     }
+
+    checkForUpdates();
   });
 }
 
