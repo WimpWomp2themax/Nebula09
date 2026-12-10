@@ -981,6 +981,57 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
     group.rotation.y = time * 0.022;
   }
 
+  /**
+   * Returns the color of the nebula a click landed in, in world space.
+   * The galactic core is white so pokes at the middle stay clean.
+   */
+  const coreWhite = new THREE.Color('#ffffff');
+
+  function nebulaColorAt(worldPoint) {
+    group.updateMatrixWorld(true);
+    const local = group.worldToLocal(worldPoint.clone());
+
+    if (Math.hypot(local.x, local.z) < 6.5) return coreWhite.clone();
+
+    // Donut nebulae are showpieces: a click inside the shell always takes
+    // their own color, even when a fainter cloud drifts across them.
+    let ringBest = null;
+    let ringBestDistance = Infinity;
+    for (const ring of ringNebulae) {
+      const distance = Math.hypot(
+        ring.sprite.position.x - local.x,
+        ring.sprite.position.z - local.z,
+      );
+      if (distance < ring.scale * 0.36 && distance < ringBestDistance) {
+        ringBestDistance = distance;
+        ringBest = ring;
+      }
+    }
+    if (ringBest) return ringBest.material.color.clone();
+
+    let best = null;
+    let bestScore = Infinity;
+
+    for (const item of nebulaItems) {
+      if (item.paletteIndex === undefined || !item.material?.color) continue;
+
+      const dx = item.sprite.position.x - local.x;
+      const dz = item.sprite.position.z - local.z;
+      const distance = Math.hypot(dx, dz);
+      const radius = Math.max(item.sprite.scale.x, item.sprite.scale.y) * 0.5;
+      // Judge by how much of the click lands in the cloud's glow, so a big
+      // nearby nebula beats a small far one rather than losing on center distance.
+      const score = Math.max(0, distance - radius);
+
+      if (score < bestScore) {
+        bestScore = score;
+        best = item;
+      }
+    }
+
+    return best ? best.material.color.clone() : coreWhite.clone();
+  }
+
   return {
     group,
     points,
@@ -989,6 +1040,7 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
     update,
     shock,
     stirNebulae,
+    nebulaColorAt,
     lookAtTime,
   };
 }

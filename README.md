@@ -21,10 +21,10 @@ Build the executable yourself with `npm run build:exe` — it lands in `release/
 
 ## Linux app (Debian / Ubuntu)
 
-Download **[nebula09_1.1.1_all.deb](https://github.com/WimpWomp2themax/Nebula09/releases/latest/download/nebula09_1.1.1_all.deb)** and install it:
+Download **[nebula09_1.1.2_all.deb](https://github.com/WimpWomp2themax/Nebula09/releases/latest/download/nebula09_1.1.2_all.deb)** and install it:
 
 ```bash
-sudo apt install ./nebula09_1.1.1_all.deb
+sudo apt install ./nebula09_1.1.2_all.deb
 ```
 
 Then open **NEBULA 09** from your app menu, or run `nebula09` in a terminal.
@@ -62,7 +62,7 @@ npm run dev
 ## Things to try
 
 - **Drag** to orbit, **scroll / pinch** to zoom.
-- **Click or tap** the galaxy to fire a gravity wave through the stars and stir nearby nebulas.
+- **Click or tap** the galaxy to fire a gravity wave through the stars and stir nearby nebulas. The ripple takes the color of the nearest nebula — orange by orange gas, blue by blue gas, a donut nebula’s own color on its ring, and white at the galactic core.
 - Hit **Supernova** and watch 95,000 stars get thrown into space, then drift back.
 - Press **Tour** for a cinematic camera fly-around.
 - Switch between **Nebula**, **Lava**, **Ice**, and **Toxic**.

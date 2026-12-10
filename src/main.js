@@ -625,22 +625,24 @@ function poke(clientX, clientY) {
   if (!raycaster.ray.intersectPlane(galaxyPlane, hitPoint)) {
     hitPoint.set(0, 0, 0);
   }
+
+  const rippleColor = galaxy.nebulaColorAt(hitPoint);
+
   if (hitPoint.length() > 38) hitPoint.setLength(38);
 
   const localPoint = galaxy.shock(hitPoint);
   galaxy.stirNebulae(localPoint, 24, 1);
-  spawnShockRing(localPoint);
-  spawnClickRipple(clientX, clientY);
+  spawnShockRing(localPoint, rippleColor);
+  spawnClickRipple(clientX, clientY, rippleColor);
   pulse = Math.max(pulse, 0.4);
 }
 
 const ringGeometry = new THREE.RingGeometry(0.93, 1, 96);
 const shockRings = [];
 
-function spawnShockRing(localPoint) {
-  const theme = currentTheme;
+function spawnShockRing(localPoint, color) {
   const material = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(theme.accent),
+    color,
     transparent: true,
     opacity: 0.6,
     side: THREE.DoubleSide,
@@ -657,11 +659,13 @@ function spawnShockRing(localPoint) {
   shockRings.push({ mesh, material, life: 0 });
 }
 
-function spawnClickRipple(x, y) {
+function spawnClickRipple(x, y, color) {
   const ripple = document.createElement('div');
   ripple.className = 'ripple';
   ripple.style.left = `${x}px`;
   ripple.style.top = `${y}px`;
+  ripple.style.borderColor = `#${color.getHexString()}`;
+  ripple.style.color = `#${color.getHexString()}`;
   document.body.appendChild(ripple);
   ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
 }

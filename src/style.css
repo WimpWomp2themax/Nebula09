@@ -382,8 +382,9 @@ h1 span {
   width: 80px;
   height: 80px;
   margin: -40px 0 0 -40px;
-  border: 1px solid var(--accent);
+  border: 2px solid var(--accent);
   border-radius: 50%;
+  box-shadow: 0 0 14px currentColor, inset 0 0 10px -3px currentColor;
   pointer-events: none;
   animation: ripple 0.9s cubic-bezier(0.2, 0.75, 0.2, 1) forwards;
 }
