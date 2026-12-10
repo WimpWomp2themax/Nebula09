@@ -27,6 +27,7 @@ const supernovaButton = document.querySelector('#supernova');
 const tourButton = document.querySelector('#tour');
 const themeButtons = [...document.querySelectorAll('.theme')];
 const brandStar = document.querySelector('#brand-star');
+const brandNumber = document.querySelector('#brand-number');
 const vault = document.querySelector('#nebula-vault');
 const vaultGrid = document.querySelector('#vault-grid');
 const vaultClose = document.querySelector('.vault-close');
@@ -368,12 +369,32 @@ let currentTheme = THEMES.nebula;
 let activePresetKey = null;
 let bloomBase = THEMES.nebula.bloom;
 
+function setBrandNumber(number = 9) {
+  const padded = String(number).padStart(2, '0');
+  if (!brandNumber || brandNumber.textContent === padded) return;
+
+  brandNumber.textContent = padded;
+  brandStar?.setAttribute('aria-label', `NEBULA ${padded} logo`);
+  document.title = `NEBULA ${padded} — a galaxy you can poke`;
+  document
+    .querySelector('meta[name="description"]')
+    ?.setAttribute(
+      'content',
+      `NEBULA ${padded} — an interactive 3D galaxy made with three.js. Drag, poke, and blow it up.`,
+    );
+
+  brandNumber.classList.remove('number-pop');
+  void brandNumber.offsetWidth;
+  brandNumber.classList.add('number-pop');
+}
+
 function applyTheme(key, { announce = true, immediate = false } = {}) {
   const theme = THEMES[key];
   if (!theme) return;
 
   currentTheme = theme;
   activePresetKey = null;
+  setBrandNumber(9);
   vaultGrid?.querySelectorAll('.vault-card.is-active').forEach((card) => {
     card.classList.remove('is-active');
   });
@@ -416,6 +437,7 @@ const VAULT_CLOSE_GRACE_MS = 900;
 function applyNebulaPreset(preset) {
   activePresetKey = preset.key;
   currentTheme = preset;
+  setBrandNumber(preset.number ?? 9);
 
   galaxy.setTheme(preset, false);
   scene.background.set(preset.bg);
@@ -438,7 +460,7 @@ function applyNebulaPreset(preset) {
 
   pulse = Math.max(pulse, 0.55);
   galaxy.stirNebulae(new THREE.Vector3(0, 0, 0), Infinity, 0.5);
-  toast(`✦ ${preset.label} nebula unlocked`, 2200);
+  toast(`✦ ${preset.label} Nebula ${preset.number} unlocked`, 2200);
 }
 
 function makeVaultCard(preset, index) {
@@ -446,6 +468,7 @@ function makeVaultCard(preset, index) {
   card.type = 'button';
   card.className = 'vault-card';
   card.dataset.preset = preset.key;
+  card.setAttribute('aria-label', `${preset.label} Nebula ${preset.number}`);
   card.style.setProperty('--c1', preset.nebula[0]);
   card.style.setProperty('--c2', preset.nebula[1]);
   card.style.setProperty('--c3', preset.nebula[2]);
@@ -455,10 +478,10 @@ function makeVaultCard(preset, index) {
     <span class="vault-swatch" aria-hidden="true"></span>
     <span class="vault-card-body">
       <span>
-        <span class="vault-name">${preset.label}</span>
+        <span class="vault-name">${preset.label} Nebula</span>
         <span class="vault-subtitle">${preset.subtitle}</span>
       </span>
-      <span class="vault-num">${String(index + 1).padStart(2, '0')}</span>
+      <span class="vault-num">${String(preset.number ?? index + 1).padStart(2, '0')}</span>
     </span>
   `;
   card.addEventListener('click', () => {
@@ -681,14 +704,11 @@ window.addEventListener('keydown', (event) => {
       return;
     }
 
-    const presetIndex = Number(event.key);
-    if (
-      Number.isInteger(presetIndex) &&
-      presetIndex >= 1 &&
-      presetIndex <= NEBULA_PRESETS.length
-    ) {
+    const presetNumber = event.key === '0' ? 10 : Number(event.key);
+    const preset = NEBULA_PRESETS.find((item) => item.number === presetNumber);
+    if (preset) {
       event.preventDefault();
-      applyNebulaPreset(NEBULA_PRESETS[presetIndex - 1]);
+      applyNebulaPreset(preset);
       closeVault();
     }
     return;

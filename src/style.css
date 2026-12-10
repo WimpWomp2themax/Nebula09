@@ -97,9 +97,29 @@ h1 {
 }
 
 h1 span {
+  display: inline-block;
   color: var(--accent);
   text-shadow: 0 0 18px var(--accent);
   transition: color 0.6s ease;
+}
+
+h1 span.number-pop {
+  animation: number-pop 0.5s cubic-bezier(0.18, 0.9, 0.28, 1.4);
+}
+
+@keyframes number-pop {
+  0% {
+    transform: translateY(-0.18em) scale(1.45);
+    opacity: 0;
+  }
+  65% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
 }
 
 .brand p {
@@ -842,6 +862,7 @@ h1 span {
 
 @media (prefers-reduced-motion: reduce) {
   .brand-star,
+  h1 span.number-pop,
   .pulse-dot,
   .hud,
   .dock-wrap,

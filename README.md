@@ -21,10 +21,10 @@ Build the executable yourself with `npm run build:exe` — it lands in `release/
 
 ## Linux app (Debian / Ubuntu)
 
-Download **[nebula09_1.1.2_all.deb](https://github.com/WimpWomp2themax/Nebula09/releases/latest/download/nebula09_1.1.2_all.deb)** and install it:
+Download **[nebula09_1.1.3_all.deb](https://github.com/WimpWomp2themax/Nebula09/releases/latest/download/nebula09_1.1.3_all.deb)** and install it:
 
 ```bash
-sudo apt install ./nebula09_1.1.2_all.deb
+sudo apt install ./nebula09_1.1.3_all.deb
 ```
 
 Then open **NEBULA 09** from your app menu, or run `nebula09` in a terminal.
@@ -68,7 +68,7 @@ npm run dev
 - Switch between **Nebula**, **Lava**, **Ice**, and **Toxic**.
 - Turn on **Sound** for a full procedural synthwave track — four-chord pads, octave bass, a 16th-note arp, a singing lead and a real reverb. The core and every nebula pulse on the kick.
 - Watch for comets streaking past, glowing ring nebulae, dark dust lanes, and bright star-forming knots. Each nebula is packed with individual gas motes that ripple when a gravity wave passes through.
-- **Tap the spiral logo seven times** to unlock the Nebula Vault — nine secret nebulas (Orion, Rosette, Crab, Helix, Carina, Eagle, Lagoon, Veil, Andromeda), each with its own colors, glow, and gas palette. Exit with the **Exit** button (top or bottom), press **Esc**, or click outside — and rapid taps on the logo won't slam it shut.
+- **Tap the spiral logo seven times** to unlock the Nebula Vault — nine secret nebulas (Orion Nebula 1, Rosette Nebula 2, Crab Nebula 3, Helix Nebula 4, Carina Nebula 5, Eagle Nebula 6, Lagoon Nebula 7, Veil Nebula 8, and Andromeda Nebula 10), each with its own colors, glow, and gas palette. Picking one changes the number in the logo to match; the normal Nebula, Lava, Ice and Toxic themes stay at **NEBULA 09**. Exit with the **Exit** button (top or bottom), press **Esc**, or click outside — and rapid taps on the logo won't slam it shut.
 
 Keyboard shortcuts: `1`–`4` change theme, `Space` triggers a supernova, `T` starts the tour, `M` toggles sound.
 

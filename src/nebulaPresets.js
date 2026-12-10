@@ -1,11 +1,13 @@
 /**
  * Nine secret nebula palettes hidden behind the logo.
+ * Numbers 1–8 and 10 leave 09 for the normal galaxy themes.
  * Each one is a complete theme: star colors, core, halo, rings and gas.
  */
 export const NEBULA_PRESETS = [
   {
     key: 'orion',
     label: 'Orion',
+    number: 1,
     subtitle: 'the hunter’s nursery',
     accent: '#ff5ea8',
     bg: '#05030b',
@@ -19,6 +21,7 @@ export const NEBULA_PRESETS = [
   {
     key: 'rosette',
     label: 'Rosette',
+    number: 2,
     subtitle: 'a rose of hot gas',
     accent: '#ff4d88',
     bg: '#0a0309',
@@ -32,6 +35,7 @@ export const NEBULA_PRESETS = [
   {
     key: 'crab',
     label: 'Crab',
+    number: 3,
     subtitle: 'golden shattered heart',
     accent: '#ffb52e',
     bg: '#0a0503',
@@ -45,6 +49,7 @@ export const NEBULA_PRESETS = [
   {
     key: 'helix',
     label: 'Helix',
+    number: 4,
     subtitle: 'a ghost in blue',
     accent: '#5fd3ff',
     bg: '#02060e',
@@ -58,6 +63,7 @@ export const NEBULA_PRESETS = [
   {
     key: 'carina',
     label: 'Carina',
+    number: 5,
     subtitle: 'amber and teal tides',
     accent: '#ffb35c',
     bg: '#07040a',
@@ -71,6 +77,7 @@ export const NEBULA_PRESETS = [
   {
     key: 'eagle',
     label: 'Eagle',
+    number: 6,
     subtitle: 'pillars of new stars',
     accent: '#5cff9e',
     bg: '#020a07',
@@ -84,6 +91,7 @@ export const NEBULA_PRESETS = [
   {
     key: 'lagoon',
     label: 'Lagoon',
+    number: 7,
     subtitle: 'violet shallows',
     accent: '#b06bff',
     bg: '#05030d',
@@ -97,6 +105,7 @@ export const NEBULA_PRESETS = [
   {
     key: 'veil',
     label: 'Veil',
+    number: 8,
     subtitle: 'emerald starlight',
     accent: '#3cffc4',
     bg: '#020a0c',
@@ -110,6 +119,7 @@ export const NEBULA_PRESETS = [
   {
     key: 'andromeda',
     label: 'Andromeda',
+    number: 10,
     subtitle: 'silver-blue sister',
     accent: '#9fc4ff',
     bg: '#030512',
