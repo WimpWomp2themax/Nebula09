@@ -77,7 +77,8 @@ Keyboard shortcuts: `1`–`4` change theme, `Space` triggers a supernova, `T` st
 - `src/galaxy.js` — 95k GPU-billboarded particles, spiral arm generation, shockwave/displacement math in a custom shader, glowing core sprites, accretion rings, and drifting nebula banks.
 - `src/textures.js` — procedural star, glow, and seeded wispy nebula textures (no image files).
 - `src/main.js` — scene setup, bloom post-processing, camera controls, comets, cinematic tour, pointer interaction, and theme transitions.
-- `src/audio.js` — the procedural synthwave engine: a 104 BPM Am–F–C–G loop with drums, sidechained pads, bass, arp, lead, ping-pong delay and a generated reverb impulse.
+- `src/audio.js` — the reactive procedural synth engine: drums, sidechained pads, bass, arp, lead, poke notes, supernova impacts, ping-pong delay and a generated reverb impulse.
+- `src/musicProfiles.js` — the 13 musical identities: tempo, chord progressions, drum patterns, bass figures, arpeggios, lead motifs and oscillator choices for every normal theme and vault nebula.
 - `src/themes.js` — all four color palettes.
 - `src/nebulaPresets.js` — the nine secret Nebula Vault palettes.
 - `desktop/launcher.cjs` — the tiny local server inside the Windows app; it serves the built game from memory and opens the browser.
