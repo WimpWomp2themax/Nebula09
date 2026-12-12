@@ -836,6 +836,3 @@ window.addEventListener('resize', onResize);
 document.addEventListener('visibilitychange', () => {
   lastTime = performance.now();
 });
-
-// Temporary local music test hook (removed before release).
-window.__nebulaMusicTest = { audio };

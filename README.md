@@ -66,7 +66,7 @@ npm run dev
 - Hit **Supernova** and watch 95,000 stars get thrown into space, then drift back.
 - Press **Tour** for a cinematic camera fly-around.
 - Switch between **Nebula**, **Lava**, **Ice**, and **Toxic**.
-- Turn on **Sound** for a full procedural synthwave track — four-chord pads, octave bass, a 16th-note arp, a singing lead and a real reverb. The core and every nebula pulse on the kick.
+- Turn on **Sound** for a different procedural track in every nebula — 13 scores with their own tempo, chords, drums, bass, arpeggios and lead synths. Pokes play pitched sparks and energize the groove, supernovas add a huge musical impact, and the core and nebulas pulse on the kick.
 - Watch for comets streaking past, glowing ring nebulae, dark dust lanes, and bright star-forming knots. Each nebula is packed with individual gas motes that ripple when a gravity wave passes through.
 - **Tap the spiral logo seven times** to unlock the Nebula Vault — nine secret nebulas (Orion Nebula 1, Rosette Nebula 2, Crab Nebula 3, Helix Nebula 4, Carina Nebula 5, Eagle Nebula 6, Lagoon Nebula 7, Veil Nebula 8, and Andromeda Nebula 10), each with its own colors, glow, and gas palette. Picking one changes the number in the logo to match; the normal Nebula, Lava, Ice and Toxic themes stay at **NEBULA 09**. Exit with the **Exit** button (top or bottom), press **Esc**, or click outside — and rapid taps on the logo won't slam it shut.
 
