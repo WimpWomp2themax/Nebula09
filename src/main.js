@@ -394,6 +394,8 @@ function applyTheme(key, { announce = true, immediate = false } = {}) {
 
   currentTheme = theme;
   activePresetKey = null;
+  audio.setTrack(key);
+  soundButton.title = `${audio.trackTitle} · procedural soundtrack`;
   setBrandNumber(9);
   vaultGrid?.querySelectorAll('.vault-card.is-active').forEach((card) => {
     card.classList.remove('is-active');
@@ -414,7 +416,9 @@ function applyTheme(key, { announce = true, immediate = false } = {}) {
     button.setAttribute('aria-pressed', String(active));
   });
 
-  if (announce) toast(`${theme.label} mode`);
+  if (announce) {
+    toast(`${theme.label} mode${audio.enabled ? ` · ♪ ${audio.trackTitle}` : ''}`);
+  }
 }
 
 themeButtons.forEach((button) => {
@@ -437,6 +441,8 @@ const VAULT_CLOSE_GRACE_MS = 900;
 function applyNebulaPreset(preset) {
   activePresetKey = preset.key;
   currentTheme = preset;
+  audio.setTrack(preset.key);
+  soundButton.title = `${audio.trackTitle} · procedural soundtrack`;
   setBrandNumber(preset.number ?? 9);
 
   galaxy.setTheme(preset, false);
@@ -460,7 +466,10 @@ function applyNebulaPreset(preset) {
 
   pulse = Math.max(pulse, 0.55);
   galaxy.stirNebulae(new THREE.Vector3(0, 0, 0), Infinity, 0.5);
-  toast(`✦ ${preset.label} Nebula ${preset.number} unlocked`, 2200);
+  toast(
+    `✦ ${preset.label} Nebula ${preset.number} unlocked${audio.enabled ? ` · ♪ ${audio.trackTitle}` : ''}`,
+    2200,
+  );
 }
 
 function makeVaultCard(preset, index) {
@@ -565,7 +574,8 @@ async function toggleSound() {
     soundButton.classList.toggle('is-active', playing);
     soundButton.setAttribute('aria-pressed', String(playing));
     soundLabel.textContent = playing ? 'Sound on' : 'Sound off';
-    toast(playing ? 'beat online ♪' : 'sound off', 1400);
+    soundButton.title = `${audio.trackTitle} · procedural soundtrack`;
+    toast(playing ? `♪ ${audio.trackTitle}` : 'sound off', 1400);
   } catch (error) {
     console.error(error);
     toast('audio unavailable');
@@ -603,6 +613,7 @@ let lastTime = performance.now();
 function triggerSupernova() {
   if (supernovaStart >= 0 && elapsed - supernovaStart < 1.2) return;
   supernovaStart = elapsed;
+  audio.supernova();
   pulse = Math.max(pulse, 0.6);
   galaxy.stirNebulae(new THREE.Vector3(0, 0, 0), Infinity, 0.6);
   toast('supernova ✦ everything flies apart', 1900);
@@ -650,6 +661,12 @@ function poke(clientX, clientY) {
   }
 
   const rippleColor = galaxy.nebulaColorAt(hitPoint);
+  const rippleHsl = rippleColor.getHSL({});
+  audio.poke({
+    pan: (clientX / window.innerWidth) * 2 - 1,
+    height: 1 - clientY / window.innerHeight,
+    hue: rippleHsl.h,
+  });
 
   if (hitPoint.length() > 38) hitPoint.setLength(38);
 
@@ -819,3 +836,6 @@ window.addEventListener('resize', onResize);
 document.addEventListener('visibilitychange', () => {
   lastTime = performance.now();
 });
+
+// Temporary local music test hook (removed before release).
+window.__nebulaMusicTest = { audio };

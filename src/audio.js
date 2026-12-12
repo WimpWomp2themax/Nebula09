@@ -1,81 +1,35 @@
 /**
- * NEBULA 09 — procedural synthwave engine. No audio files, no dependencies.
+ * NEBULA 09 — procedural synth engine. No audio files, no dependencies.
  *
- * A 104 BPM loop in A minor: four-chord progression (Am–F–C–G), four-on-the-
- * floor kick, gated pads, octave bass, a 16th-note arp, and a pentatonic lead
- * that enters in the second half. Everything is synthesized live with WebAudio,
- * including the reverb impulse and the ping-pong delay.
+ * Every nebula selects a musical profile: its own tempo, chord progression,
+ * drums, bass figure, arpeggio and lead voice. Pokes add pitched sparks and
+ * open the filters; supernovas add an impact and a surge of energy. Reverb and
+ * ping-pong delay are synthesized live with WebAudio too.
  */
 
-const BPM = 104;
+import { getMusicProfile } from './musicProfiles.js';
+
 const STEPS_PER_BAR = 16;
 const BARS_PER_LOOP = 8;
 const STEPS_PER_LOOP = STEPS_PER_BAR * BARS_PER_LOOP;
-const SWING = 0.06;
 
-/** Am – F – C – G, one bar each. */
-const CHORDS = [
-  {
-    bass: 55.0,
-    fifth: 82.41,
-    pad: [220.0, 261.63, 329.63, 440.0],
-    arp: [440.0, 523.25, 659.25, 880.0],
-  },
-  {
-    bass: 43.65,
-    fifth: 65.41,
-    pad: [174.61, 220.0, 261.63, 349.23],
-    arp: [349.23, 440.0, 523.25, 698.46],
-  },
-  {
-    bass: 65.41,
-    fifth: 98.0,
-    pad: [261.63, 329.63, 392.0, 523.25],
-    arp: [523.25, 659.25, 783.99, 1046.5],
-  },
-  {
-    bass: 49.0,
-    fifth: 73.42,
-    pad: [196.0, 246.94, 293.66, 392.0],
-    arp: [392.0, 493.88, 587.33, 783.99],
-  },
-];
+function midiToFrequency(note) {
+  return 440 * 2 ** ((note - 69) / 12);
+}
 
-/** Eighth-note bass figure: 1 = root, 2 = octave up, 0 = rest. */
-const BASS_FIGURE = [1, 0, 1, 2, 1, 0, 2, 1];
-
-/** 16th-note arp shape over the four chord tones. */
-const ARP_SHAPE = [0, 1, 2, 3, 2, 1, 3, 2, 0, 2, 1, 3, 2, 3, 1, 2];
-
-/** Lead phrases for bars 4–7 (step inside the bar → note). */
-const LEAD = [
-  [],
-  [],
-  [],
-  [],
-  [
-    { step: 0, note: 440.0, dur: 6 },
-    { step: 6, note: 523.25, dur: 2 },
-    { step: 8, note: 659.25, dur: 6 },
-    { step: 14, note: 587.33, dur: 2 },
-  ],
-  [
-    { step: 0, note: 523.25, dur: 6 },
-    { step: 6, note: 440.0, dur: 2 },
-    { step: 8, note: 392.0, dur: 8 },
-  ],
-  [
-    { step: 0, note: 659.25, dur: 4 },
-    { step: 4, note: 587.33, dur: 4 },
-    { step: 8, note: 523.25, dur: 6 },
-    { step: 14, note: 440.0, dur: 2 },
-  ],
-  [
-    { step: 0, note: 392.0, dur: 6 },
-    { step: 6, note: 440.0, dur: 2 },
-    { step: 8, note: 523.25, dur: 8 },
-  ],
-];
+function buildChords(profile) {
+  return profile.progression.map(([offset, quality]) => {
+    const root = profile.root + offset;
+    const third = quality === 'm' ? 3 : 4;
+    const notes = [root, root + third, root + 7, root + 12].map(midiToFrequency);
+    return {
+      bass: midiToFrequency(root - 24),
+      fifth: midiToFrequency(root - 17),
+      pad: notes,
+      arp: notes.map((frequency) => frequency * 2),
+    };
+  });
+}
 
 export class SpaceAudio {
   constructor({ onBeat } = {}) {
@@ -85,9 +39,67 @@ export class SpaceAudio {
     this.timer = null;
     this.enabled = false;
     this.step = 0;
-    this.bpm = BPM;
-    this.stepDuration = 60 / BPM / 4;
     this.nextStepTime = 0;
+    this.energy = 0;
+    this.profileKey = null;
+    this.setTrack('nebula');
+  }
+
+  /** Switch the score without needing an AudioContext (sound may still be off). */
+  setTrack(key) {
+    const changed = this.profileKey !== key;
+    const profile = getMusicProfile(key);
+
+    this.profileKey = key;
+    this.profile = profile;
+    this.chords = buildChords(profile);
+    this.trackTitle = profile.title;
+    this.bpm = profile.bpm;
+    this.stepDuration = 60 / profile.bpm / 4;
+
+    if (this.delayL) {
+      this.delayL.delayTime.value = this.stepDuration * 3;
+      this.delayR.delayTime.value = this.stepDuration * 3.99;
+    }
+
+    if (changed && this.enabled && this.ctx) {
+      // Start the new track cleanly on its first bar; old tails fade naturally.
+      this.step = 0;
+      this.nextStepTime = this.ctx.currentTime + 0.08;
+      this.energy = Math.max(this.energy, 0.35);
+      this.#bell(this.ctx.currentTime + 0.02, this.chords[0].arp[2]);
+    }
+
+    return profile;
+  }
+
+  /** A click becomes a note in the current chord and briefly wakes the beat up. */
+  poke({ pan = 0, height = 0.5, hue = 0.5 } = {}) {
+    if (!this.enabled || !this.ctx) return;
+
+    const lane = Math.max(0, Math.min(0.999, (pan + 1) / 2));
+    const tone = Math.min(3, Math.floor(lane * 4));
+    const chord = this.chords[Math.floor(this.step / STEPS_PER_BAR) % this.chords.length];
+    const octave = height > 0.72 ? 2 : height < 0.28 ? 0.5 : 1;
+
+    this.energy = Math.min(1, this.energy + 0.28);
+    this.#pluck(
+      this.ctx.currentTime + 0.012,
+      chord.arp[tone] * octave,
+      pan,
+      hue,
+      height,
+    );
+  }
+
+  supernova() {
+    if (!this.enabled || !this.ctx) return;
+
+    const now = this.ctx.currentTime + 0.01;
+    this.energy = 1;
+    this.#impact(now);
+    this.#riser(now + 0.04, Math.min(1.2, this.stepDuration * 8));
+    this.#duck(now);
   }
 
   async toggle() {
@@ -277,63 +289,70 @@ export class SpaceAudio {
   #schedule() {
     const lookahead = 0.16;
     while (this.nextStepTime < this.ctx.currentTime + lookahead) {
-      const swing = this.step % 2 === 1 ? SWING * this.stepDuration : 0;
+      const swing = this.step % 2 === 1 ? this.profile.swing * this.stepDuration : 0;
       this.#playStep(this.step, this.nextStepTime + swing);
       this.nextStepTime += this.stepDuration;
       this.step = (this.step + 1) % STEPS_PER_LOOP;
+      this.energy *= 0.986;
+      if (this.energy < 0.001) this.energy = 0;
     }
   }
 
   #playStep(step, time) {
     const bar = Math.floor(step / STEPS_PER_BAR);
     const s = step % STEPS_PER_BAR;
-    const chord = CHORDS[bar % CHORDS.length];
+    const chord = this.chords[bar % this.chords.length];
     const secondHalf = bar >= 4;
-    const fill = (bar === 3 || bar === 7) && s >= 12;
+    const fill = this.profile.drums.fills && (bar === 3 || bar === 7) && s >= 12;
+    const drums = this.profile.drums;
 
     // Drums ---------------------------------------------------------------
-    if (s % 4 === 0) {
+    if (drums.kicks.includes(s)) {
       this.#kick(time, s === 0 ? 1 : 0.82);
       this.#duck(time);
       this.onBeat?.();
     }
-    if (s === 4 || s === 12) {
+    if (drums.snares.includes(s)) {
       this.#snare(time);
-      this.#clap(time);
+      if (drums.fills) this.#clap(time);
     }
     if (fill && s % 2 === 0) {
       this.#snare(time, 0.3);
     }
 
-    const openHat = s === 14 && bar % 2 === 1;
+    const openHat = drums.openHats && s === 14 && bar % 2 === 1;
     if (openHat) {
       this.#hat(time, 0.5, true);
-    } else if (s % 4 === 2) {
-      this.#hat(time, 0.5);
-    } else if (s % 2 === 1) {
-      this.#hat(time, 0.22);
+    } else if (drums.hats.includes(s)) {
+      this.#hat(time, s % 4 === 2 ? 0.5 : 0.22);
+    } else if (this.energy > 0.35 && s % 2 === 0) {
+      // Pokes temporarily fill in the groove with extra fizz.
+      this.#hat(time, this.energy * 0.18);
     }
 
     // Bass ----------------------------------------------------------------
     if (s % 2 === 0) {
-      const figure = BASS_FIGURE[s / 2];
+      const figure = this.profile.bassFigure[s / 2];
       if (figure === 1) this.#bass(time, chord.bass);
       else if (figure === 2) this.#bass(time, chord.bass * 2);
     }
-    if (bar % 4 === 2 && s === 14) {
+    if (drums.fills && bar % 4 === 2 && s === 14) {
       this.#bass(time, chord.fifth);
     }
 
     // Arp -----------------------------------------------------------------
-    const arpIndex = ARP_SHAPE[s];
-    const arpNote = chord.arp[arpIndex];
-    const accent = s % 4 === 0;
-    this.#arp(time, arpNote, (secondHalf ? 0.055 : 0.045) * (accent ? 1.25 : 0.85));
+    if (s % this.profile.arpEvery === 0) {
+      const arpIndex = this.profile.arpShape[s];
+      const arpNote = chord.arp[arpIndex];
+      const accent = s % 4 === 0;
+      const velocity = (secondHalf ? 0.055 : 0.045) * (accent ? 1.25 : 0.85);
+      this.#arp(time, arpNote, velocity * (1 + this.energy * 0.7));
+    }
 
     // Pad -----------------------------------------------------------------
     if (s === 0) {
       this.#pad(time, chord.pad, this.stepDuration * STEPS_PER_BAR);
-      if (bar === 0 || bar === 4) this.#bell(time);
+      if (bar === 0 || bar === 4) this.#bell(time, chord.arp[3]);
     }
     if (bar === 7 && s === 8) {
       this.#riser(time, this.stepDuration * 8);
@@ -341,9 +360,10 @@ export class SpaceAudio {
 
     // Lead ----------------------------------------------------------------
     if (secondHalf) {
-      for (const note of LEAD[bar]) {
+      for (const note of this.profile.motif[bar - 4]) {
         if (note.step === s) {
-          this.#lead(time, note.note, note.dur * this.stepDuration);
+          const frequency = chord.arp[note.tone] * (note.octave ?? 1);
+          this.#lead(time, frequency, note.dur * this.stepDuration);
         }
       }
     }
@@ -474,7 +494,7 @@ export class SpaceAudio {
     const duration = 0.3;
 
     const oscillator = ctx.createOscillator();
-    oscillator.type = 'sawtooth';
+    oscillator.type = this.profile.waves.bass;
     oscillator.frequency.value = frequency;
 
     const sub = ctx.createOscillator();
@@ -484,7 +504,10 @@ export class SpaceAudio {
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.Q.value = 7;
-    filter.frequency.setValueAtTime(620, time);
+    filter.frequency.setValueAtTime(
+      620 * this.profile.brightness * (1 + this.energy * 0.45),
+      time,
+    );
     filter.frequency.exponentialRampToValueAtTime(150, time + 0.22);
 
     const gain = ctx.createGain();
@@ -512,16 +535,16 @@ export class SpaceAudio {
   #arp(time, frequency, velocity) {
     const ctx = this.ctx;
     const oscillator = ctx.createOscillator();
-    oscillator.type = 'triangle';
+    oscillator.type = this.profile.waves.arp;
     oscillator.frequency.value = frequency;
 
     const shimmer = ctx.createOscillator();
-    shimmer.type = 'square';
+    shimmer.type = this.profile.waves.shimmer;
     shimmer.frequency.value = frequency * 2;
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = 2600;
+    filter.frequency.value = 2600 * this.profile.brightness * (1 + this.energy * 0.8);
     filter.Q.value = 1.2;
 
     const gain = ctx.createGain();
@@ -571,7 +594,7 @@ export class SpaceAudio {
     notes.forEach((frequency, index) => {
       for (const detune of [-7, 0, 7]) {
         const oscillator = ctx.createOscillator();
-        oscillator.type = 'sawtooth';
+        oscillator.type = this.profile.waves.pad;
         oscillator.frequency.value = frequency;
         oscillator.detune.value = detune;
         const panner = ctx.createStereoPanner();
@@ -588,12 +611,12 @@ export class SpaceAudio {
     const ctx = this.ctx;
 
     const oscillator = ctx.createOscillator();
-    oscillator.type = 'sawtooth';
+    oscillator.type = this.profile.waves.lead;
     oscillator.frequency.value = frequency;
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(3400, time);
+    filter.frequency.setValueAtTime(3400 * this.profile.brightness, time);
     filter.frequency.exponentialRampToValueAtTime(1500, time + duration);
     filter.Q.value = 2;
 
@@ -624,9 +647,71 @@ export class SpaceAudio {
     lfo.stop(time + duration + 0.05);
   }
 
-  #bell(time) {
+  #pluck(time, frequency, pan, hue, height) {
     const ctx = this.ctx;
-    const frequency = 1046.5;
+    const oscillator = ctx.createOscillator();
+    oscillator.type = this.profile.waves.arp;
+    oscillator.frequency.value = frequency;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1200 + hue * 3600 + height * 1800, time);
+    filter.frequency.exponentialRampToValueAtTime(700, time + 0.5);
+    filter.Q.value = 2.5;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(0.13, time + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.58);
+
+    const panner = ctx.createStereoPanner();
+    panner.pan.value = Math.max(-0.9, Math.min(0.9, pan));
+
+    oscillator.connect(filter);
+    filter.connect(gain);
+    gain.connect(panner);
+    panner.connect(this.music);
+    panner.connect(this.delaySend);
+    panner.connect(this.reverbSend);
+    oscillator.start(time);
+    oscillator.stop(time + 0.62);
+  }
+
+  #impact(time) {
+    const ctx = this.ctx;
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(110, time);
+    oscillator.frequency.exponentialRampToValueAtTime(27, time + 1.1);
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(0.75, time + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + 1.5);
+    oscillator.connect(gain);
+    gain.connect(this.master);
+    oscillator.start(time);
+    oscillator.stop(time + 1.55);
+
+    const source = ctx.createBufferSource();
+    source.buffer = this.noiseBuffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(2400, time);
+    filter.frequency.exponentialRampToValueAtTime(120, time + 0.9);
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.24, time);
+    noiseGain.gain.exponentialRampToValueAtTime(0.0001, time + 1.05);
+    source.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(this.master);
+    noiseGain.connect(this.reverbSend);
+    source.start(time);
+    source.stop(time + 1.1);
+  }
+
+  #bell(time, frequency = 1046.5) {
+    const ctx = this.ctx;
     const oscillator = ctx.createOscillator();
     const gain = ctx.createGain();
     oscillator.type = 'sine';
