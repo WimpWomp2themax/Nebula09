@@ -6,7 +6,7 @@
  */
 export const THEMES = {
   nebula: {
-    label: 'Nebula',
+    label: 'Home',
     accent: '#ff5ea8',
     bg: '#04030b',
     stops: ['#fff3cf', '#ff9a6a', '#ff4fa0', '#8b5cff', '#2ee6ff'],
@@ -17,7 +17,7 @@ export const THEMES = {
     bloom: 1.0,
   },
   lava: {
-    label: 'Lava',
+    label: 'Sunny',
     accent: '#ff7a18',
     bg: '#0a0402',
     stops: ['#fffbd1', '#ffd23d', '#ff7a18', '#ff2d55', '#7a1cff'],
@@ -28,7 +28,7 @@ export const THEMES = {
     bloom: 1.05,
   },
   ice: {
-    label: 'Ice',
+    label: 'Frosty',
     accent: '#7ee8ff',
     bg: '#02050d',
     stops: ['#f2fbff', '#b8ecff', '#5fd3ff', '#4f7cff', '#8b5cf6'],
@@ -39,7 +39,7 @@ export const THEMES = {
     bloom: 0.85,
   },
   toxic: {
-    label: 'Toxic',
+    label: 'Zesty',
     accent: '#9dff3c',
     bg: '#020a05',
     stops: ['#f6ffb8', '#c8ff4d', '#7dff3c', '#00ffb3', '#00a6ff'],

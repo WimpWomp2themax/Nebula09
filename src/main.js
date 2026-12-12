@@ -467,7 +467,7 @@ function applyNebulaPreset(preset) {
   pulse = Math.max(pulse, 0.55);
   galaxy.stirNebulae(new THREE.Vector3(0, 0, 0), Infinity, 0.5);
   toast(
-    `✦ ${preset.label} Nebula ${preset.number} unlocked${audio.enabled ? ` · ♪ ${audio.trackTitle}` : ''}`,
+    `✦ ${preset.label} · Nebula ${preset.number} unlocked${audio.enabled ? ` · ♪ ${audio.trackTitle}` : ''}`,
     2200,
   );
 }
@@ -477,7 +477,7 @@ function makeVaultCard(preset, index) {
   card.type = 'button';
   card.className = 'vault-card';
   card.dataset.preset = preset.key;
-  card.setAttribute('aria-label', `${preset.label} Nebula ${preset.number}`);
+  card.setAttribute('aria-label', `${preset.label} · Nebula ${preset.number}`);
   card.style.setProperty('--c1', preset.nebula[0]);
   card.style.setProperty('--c2', preset.nebula[1]);
   card.style.setProperty('--c3', preset.nebula[2]);
@@ -487,7 +487,7 @@ function makeVaultCard(preset, index) {
     <span class="vault-swatch" aria-hidden="true"></span>
     <span class="vault-card-body">
       <span>
-        <span class="vault-name">${preset.label} Nebula</span>
+        <span class="vault-name">${preset.label}</span>
         <span class="vault-subtitle">${preset.subtitle}</span>
       </span>
       <span class="vault-num">${String(preset.number ?? index + 1).padStart(2, '0')}</span>
@@ -662,10 +662,12 @@ function poke(clientX, clientY) {
 
   const rippleColor = galaxy.nebulaColorAt(hitPoint);
   const rippleHsl = rippleColor.getHSL({});
+  const centerStrength = 1 - Math.min(hitPoint.length() / 38, 1);
   audio.poke({
     pan: (clientX / window.innerWidth) * 2 - 1,
     height: 1 - clientY / window.innerHeight,
     hue: rippleHsl.h,
+    center: centerStrength,
   });
 
   if (hitPoint.length() > 38) hitPoint.setLength(38);

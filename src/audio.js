@@ -73,22 +73,24 @@ export class SpaceAudio {
     return profile;
   }
 
-  /** A click becomes a note in the current chord and briefly wakes the beat up. */
-  poke({ pan = 0, height = 0.5, hue = 0.5 } = {}) {
+  /** A click becomes a note; core clicks get a brighter, saw-heavy zap. */
+  poke({ pan = 0, height = 0.5, hue = 0.5, center = 0 } = {}) {
     if (!this.enabled || !this.ctx) return;
 
     const lane = Math.max(0, Math.min(0.999, (pan + 1) / 2));
     const tone = Math.min(3, Math.floor(lane * 4));
     const chord = this.chords[Math.floor(this.step / STEPS_PER_BAR) % this.chords.length];
     const octave = height > 0.72 ? 2 : height < 0.28 ? 0.5 : 1;
+    const core = Math.max(0, Math.min(1, center));
 
-    this.energy = Math.min(1, this.energy + 0.28);
+    this.energy = Math.min(1, this.energy + 0.16 + core * 0.32);
     this.#pluck(
       this.ctx.currentTime + 0.012,
       chord.arp[tone] * octave,
       pan,
       hue,
       height,
+      core,
     );
   }
 
@@ -647,7 +649,7 @@ export class SpaceAudio {
     lfo.stop(time + duration + 0.05);
   }
 
-  #pluck(time, frequency, pan, hue, height) {
+  #pluck(time, frequency, pan, hue, height, center) {
     const ctx = this.ctx;
     const oscillator = ctx.createOscillator();
     oscillator.type = this.profile.waves.arp;
@@ -655,7 +657,10 @@ export class SpaceAudio {
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(1200 + hue * 3600 + height * 1800, time);
+    filter.frequency.setValueAtTime(
+      1200 + hue * 3600 + height * 1800 + center * 1800,
+      time,
+    );
     filter.frequency.exponentialRampToValueAtTime(700, time + 0.5);
     filter.Q.value = 2.5;
 
@@ -675,6 +680,23 @@ export class SpaceAudio {
     panner.connect(this.reverbSend);
     oscillator.start(time);
     oscillator.stop(time + 0.62);
+
+    // A second oscillator fades in toward the core: silky at the rim,
+    // unmistakably buzzy and bright at the center.
+    const sawLevel = 0.16 * center ** 1.5;
+    if (sawLevel > 0.001) {
+      const saw = ctx.createOscillator();
+      saw.type = 'sawtooth';
+      saw.frequency.value = frequency;
+      const sawGain = ctx.createGain();
+      sawGain.gain.setValueAtTime(0.0001, time);
+      sawGain.gain.linearRampToValueAtTime(sawLevel, time + 0.006);
+      sawGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.58);
+      saw.connect(sawGain);
+      sawGain.connect(filter);
+      saw.start(time);
+      saw.stop(time + 0.62);
+    }
   }
 
   #impact(time) {

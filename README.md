@@ -21,10 +21,10 @@ Build the executable yourself with `npm run build:exe` — it lands in `release/
 
 ## Linux app (Debian / Ubuntu)
 
-Download **[nebula09_1.1.4_all.deb](https://github.com/WimpWomp2themax/Nebula09/releases/latest/download/nebula09_1.1.4_all.deb)** and install it:
+Download **[nebula09_1.1.5_all.deb](https://github.com/WimpWomp2themax/Nebula09/releases/latest/download/nebula09_1.1.5_all.deb)** and install it:
 
 ```bash
-sudo apt install ./nebula09_1.1.4_all.deb
+sudo apt install ./nebula09_1.1.5_all.deb
 ```
 
 Then open **NEBULA 09** from your app menu, or run `nebula09` in a terminal.
@@ -65,10 +65,10 @@ npm run dev
 - **Click or tap** the galaxy to fire a gravity wave through the stars and stir nearby nebulas. The ripple takes the color of the nearest nebula — orange by orange gas, blue by blue gas, a donut nebula’s own color on its ring, and white at the galactic core.
 - Hit **Supernova** and watch 95,000 stars get thrown into space, then drift back.
 - Press **Tour** for a cinematic camera fly-around.
-- Switch between **Nebula**, **Lava**, **Ice**, and **Toxic**.
-- Turn on **Sound** for a different procedural track in every nebula — 13 scores with their own tempo, chords, drums, bass, arpeggios and lead synths. Pokes play pitched sparks and energize the groove, supernovas add a huge musical impact, and the core and nebulas pulse on the kick.
+- Switch between **Home**, **Sunny**, **Frosty**, and **Zesty**.
+- Turn on **Sound** for a different procedural track in every nebula — 13 scores with their own tempo, chords, drums, bass, arpeggios and lead synths. Pokes play pitched sparks and energize the groove, with a brighter, saw-heavy zap near the galactic center; supernovas add a huge musical impact, and the core and nebulas pulse on the kick.
 - Watch for comets streaking past, glowing ring nebulae, dark dust lanes, and bright star-forming knots. Each nebula is packed with individual gas motes that ripple when a gravity wave passes through.
-- **Tap the spiral logo seven times** to unlock the Nebula Vault — nine secret nebulas (Orion Nebula 1, Rosette Nebula 2, Crab Nebula 3, Helix Nebula 4, Carina Nebula 5, Eagle Nebula 6, Lagoon Nebula 7, Veil Nebula 8, and Andromeda Nebula 10), each with its own colors, glow, and gas palette. Picking one changes the number in the logo to match; the normal Nebula, Lava, Ice and Toxic themes stay at **NEBULA 09**. Exit with the **Exit** button (top or bottom), press **Esc**, or click outside — and rapid taps on the logo won't slam it shut.
+- **Tap the spiral logo seven times** to unlock the Nebula Vault — nine friendly nebulas (Orion’s Welcome 1, Rosy Hello 2, Golden Giggles 3, Bluebird Lullaby 4, Amber Embrace 5, Soaring High Five 6, Violet Vacation 7, Emerald Wishes 8, and Sisterly Starlight 10), each with its own colors, glow, and gas palette. Picking one changes the number in the logo to match; the normal Home, Sunny, Frosty and Zesty themes stay at **NEBULA 09**. Exit with the **Exit** button (top or bottom), press **Esc**, or click outside — and rapid taps on the logo won't slam it shut.
 
 Keyboard shortcuts: `1`–`4` change theme, `Space` triggers a supernova, `T` starts the tour, `M` toggles sound.
 
