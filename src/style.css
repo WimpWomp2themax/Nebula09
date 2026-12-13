@@ -643,10 +643,20 @@ h1 span.number-pop {
 }
 
 .vault-sub {
-  margin: 12px 0 22px;
+  margin: 12px 0 10px;
   max-width: 58ch;
   color: var(--muted);
   font-size: 13px;
+}
+
+.vault-count {
+  margin: 0 0 20px;
+  font-family: 'Orbitron', ui-sans-serif, sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent);
 }
 
 .vault-close {
@@ -823,8 +833,13 @@ h1 span.number-pop {
   }
 
   .vault-sub {
-    margin-bottom: 14px;
+    margin-bottom: 8px;
     font-size: 12px;
+  }
+
+  .vault-count {
+    margin-bottom: 14px;
+    font-size: 9px;
   }
 
   .vault-grid {

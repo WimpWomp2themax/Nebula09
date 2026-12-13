@@ -15,6 +15,7 @@ import './style.css';
 import { THEMES, THEME_KEYS } from './themes.js';
 import { NEBULA_PRESETS } from './nebulaPresets.js';
 import { createGalaxy } from './galaxy.js';
+import { createShipFleet } from './ships.js';
 import { SpaceAudio } from './audio.js';
 import { appVersion, checkForUpdates } from './updateCheck.js';
 
@@ -31,6 +32,7 @@ const brandNumber = document.querySelector('#brand-number');
 const vault = document.querySelector('#nebula-vault');
 const vaultGrid = document.querySelector('#vault-grid');
 const vaultClose = document.querySelector('.vault-close');
+const vaultCountEl = document.querySelector('#vault-count');
 const updateChip = document.querySelector('#update-chip');
 const updateLabel = document.querySelector('#update-label');
 
@@ -140,6 +142,39 @@ const galaxy = createGalaxy({
   theme: THEMES.nebula,
 });
 scene.add(galaxy.group);
+
+// --- Visitor ships --------------------------------------------------------
+// Hail Mary-style ships cruise past every so often. Click one and it
+// delivers a brand-new nebula to the vault.
+let shipHintShown = false;
+const shipFleet = createShipFleet(scene, {
+  maxShips: isSmallScreen ? 1 : 2,
+  onSpawn: () => {
+    if (shipHintShown || vaultOpen) return;
+    shipHintShown = true;
+    toast('🛸 a ship is flying by — click it for a new nebula!', 3400);
+  },
+});
+
+// Dev-only helpers for the automated browser tests; production builds
+// replace import.meta.env.DEV with false and drop this block.
+if (import.meta.env.DEV) {
+  window.__nebulaShips = {
+    spawnNow: () => {
+      shipFleet.spawn();
+      return shipFleet.ships.some((ship) => ship.active);
+    },
+    screenPosition: () => {
+      const ship = shipFleet.ships.find((item) => item.active);
+      if (!ship) return null;
+      const projected = ship.group.position.clone().project(camera);
+      return {
+        x: (projected.x * 0.5 + 0.5) * window.innerWidth,
+        y: (-projected.y * 0.5 + 0.5) * window.innerHeight,
+      };
+    },
+  };
+}
 
 // --- Comets ---------------------------------------------------------------
 function makeCometTexture() {
@@ -500,9 +535,61 @@ function makeVaultCard(preset, index) {
   return card;
 }
 
-NEBULA_PRESETS.forEach((preset, index) => {
+// The vault holds 20 nebulae: nine from the start, plus eleven delivered
+// by the spaceships that fly past. Unlocks are remembered in localStorage.
+const VAULT_UNLOCKS_KEY = 'nebula09-unlocks';
+const defaultPresets = NEBULA_PRESETS.filter((preset) => !preset.viaShip);
+const shipPresets = NEBULA_PRESETS.filter((preset) => preset.viaShip);
+let unlockedShipKeys = new Set();
+
+try {
+  const stored = JSON.parse(localStorage.getItem(VAULT_UNLOCKS_KEY) ?? '[]');
+  if (Array.isArray(stored)) unlockedShipKeys = new Set(stored.filter((key) => typeof key === 'string'));
+} catch {
+  // A broken store just means a fresh collection.
+}
+
+function updateVaultCount() {
+  if (!vaultCountEl) return;
+  const have = defaultPresets.length + unlockedShipKeys.size;
+  const total = NEBULA_PRESETS.length;
+  vaultCountEl.textContent = have >= total
+    ? `all ${total} nebulae collected — the vault is full!`
+    : `${have} of ${total} nebulae collected · catch ships for more`;
+}
+
+function unlockNextNebula() {
+  const next = shipPresets.find((preset) => !unlockedShipKeys.has(preset.key));
+
+  if (!next) {
+    toast(`all ${NEBULA_PRESETS.length} nebulae collected — the ships wave hello!`, 2400);
+    return;
+  }
+
+  unlockedShipKeys.add(next.key);
+  try {
+    localStorage.setItem(VAULT_UNLOCKS_KEY, JSON.stringify([...unlockedShipKeys]));
+  } catch {
+    // Private mode or a full store — the unlock still works this session.
+  }
+
+  vaultGrid.appendChild(makeVaultCard(next, 0));
+  updateVaultCount();
+  toast(`🛸 ${next.label} added to the vault!`, 3000);
+}
+
+defaultPresets.forEach((preset, index) => {
   vaultGrid.appendChild(makeVaultCard(preset, index));
 });
+
+// Put the ship nebulae back in number order (11, 12, 13, …).
+shipPresets
+  .filter((preset) => unlockedShipKeys.has(preset.key))
+  .forEach((preset, index) => {
+    vaultGrid.appendChild(makeVaultCard(preset, index));
+  });
+
+updateVaultCount();
 
 function openVault() {
   if (vaultOpen) return;
@@ -656,6 +743,13 @@ function poke(clientX, clientY) {
   );
   raycaster.setFromCamera(pointer, camera);
 
+  // A click on a flying ship adds a nebula instead of poking the galaxy.
+  const shipHits = raycaster.intersectObjects(shipFleet.hitTargets, false);
+  if (shipHits.length > 0) {
+    catchShip(shipHits[0].object.userData.shipRef);
+    return;
+  }
+
   if (!raycaster.ray.intersectPlane(galaxyPlane, hitPoint)) {
     hitPoint.set(0, 0, 0);
   }
@@ -677,6 +771,77 @@ function poke(clientX, clientY) {
   spawnShockRing(localPoint, rippleColor);
   spawnClickRipple(clientX, clientY, rippleColor);
   pulse = Math.max(pulse, 0.4);
+}
+
+function catchShip(ship) {
+  if (!ship) return;
+  shipFleet.boost(ship);
+  audio.shipFound();
+  spawnShipBurst(ship.group.position, '#7fe8ff');
+  pulse = Math.max(pulse, 0.5);
+  unlockNextNebula();
+}
+
+// --- Ship sparkles --------------------------------------------------------
+// A little firework where the ship was caught.
+const burstTexture = makeStarTexture();
+const burstSparks = [];
+
+function spawnShipBurst(worldPoint, colorHex) {
+  const accent = new THREE.Color(colorHex);
+  const white = new THREE.Color('#ffffff');
+
+  for (let i = 0; i < 14; i++) {
+    const material = new THREE.SpriteMaterial({
+      map: burstTexture,
+      color: i % 3 === 0 ? white : accent,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const sprite = new THREE.Sprite(material);
+    sprite.position.copy(worldPoint);
+    sprite.scale.setScalar(0.9 + Math.random() * 1.2);
+    sprite.renderOrder = 5;
+    scene.add(sprite);
+
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    const velocity = new THREE.Vector3(
+      Math.sin(phi) * Math.cos(theta),
+      Math.cos(phi),
+      Math.sin(phi) * Math.sin(theta),
+    ).multiplyScalar(5 + Math.random() * 8);
+
+    burstSparks.push({
+      sprite,
+      material,
+      velocity,
+      life: 0,
+      maxLife: 0.7 + Math.random() * 0.5,
+    });
+  }
+}
+
+function updateBursts(dt) {
+  for (let i = burstSparks.length - 1; i >= 0; i--) {
+    const spark = burstSparks[i];
+    spark.life += dt;
+    const progress = spark.life / spark.maxLife;
+
+    if (progress >= 1) {
+      spark.sprite.removeFromParent();
+      spark.material.dispose();
+      burstSparks.splice(i, 1);
+      continue;
+    }
+
+    spark.sprite.position.addScaledVector(spark.velocity, dt);
+    spark.velocity.multiplyScalar(Math.max(0, 1 - dt * 2.2));
+    spark.material.opacity = 0.95 * (1 - progress);
+    spark.sprite.scale.setScalar(spark.sprite.scale.x * (1 - dt * 0.55));
+  }
 }
 
 const ringGeometry = new THREE.RingGeometry(0.93, 1, 96);
@@ -786,6 +951,8 @@ function tick() {
   controls.update();
   updateTour(dt);
   updateComets(dt);
+  shipFleet.update(dt, elapsed);
+  updateBursts(dt);
   galaxy.lookAtTime(elapsed);
 
   if (supernovaStart >= 0) {

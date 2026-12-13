@@ -104,6 +104,17 @@ export class SpaceAudio {
     this.#duck(now);
   }
 
+  /** Catching a spaceship plays a quick rising "hello" chime. */
+  shipFound() {
+    if (!this.enabled || !this.ctx) return;
+
+    const now = this.ctx.currentTime + 0.02;
+    [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) => {
+      this.#bell(now + index * 0.085, frequency);
+    });
+    this.energy = Math.min(1, this.energy + 0.45);
+  }
+
   async toggle() {
     // iOS/iPadOS uses an "ambient" audio session by default, which the
     // Ring/Silent switch mutes. A "playback" session keeps the synth

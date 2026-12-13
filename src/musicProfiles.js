@@ -300,6 +300,75 @@ export const MUSIC_PROFILES = {
     arpEvery: 2, brightness: 0.85,
     waves: { bass: 'triangle', arp: 'sine', shimmer: 'sine', pad: 'triangle', lead: 'sine' },
   }),
+  // Ship-delivered nebulae (vault numbers 11–21).
+  bubble: defineProfile({
+    title: 'Bubble Pop', bpm: 118, root: 57,
+    progression: [[0, 'M'], [-5, 'M'], [3, 'm'], [8, 'M']],
+    drums: 'four', bassFigure: 'pump', arp: 'rise', motif: 'sparkle',
+    waves: { arp: 'square' },
+  }),
+  catseye: defineProfile({
+    title: 'Whisker Groove', bpm: 96, root: 55,
+    progression: [[0, 'm'], [5, 'm'], [-4, 'M'], [3, 'M']],
+    drums: 'break', bassFigure: 'sync', arp: 'zig', motif: 'zigzag',
+    swing: 0.09,
+  }),
+  eskimo: defineProfile({
+    title: 'Cozy Cabin', bpm: 82, root: 60,
+    progression: [[0, 'M'], [-7, 'M'], [-5, 'M'], [-3, 'm']],
+    drums: 'float', bassFigure: 'sparse', arp: 'drift', motif: 'ghost',
+    arpEvery: 2, brightness: 0.75,
+    waves: { bass: 'sine', arp: 'sine', shimmer: 'sine', pad: 'triangle', lead: 'sine' },
+  }),
+  horsehead: defineProfile({
+    title: 'Gentle Thunder', bpm: 108, root: 50,
+    progression: [[0, 'm'], [-4, 'M'], [8, 'M'], [-2, 'M']],
+    drums: 'drive', bassFigure: 'classic', arp: 'orbit', motif: 'hero',
+    brightness: 1.1,
+  }),
+  ring: defineProfile({
+    title: 'Halo Dance', bpm: 112, root: 57,
+    progression: [[0, 'm'], [3, 'M'], [8, 'M'], [5, 'm']],
+    drums: 'pulse', bassFigure: 'pump', arp: 'rise', motif: 'sing',
+    brightness: 1.15,
+  }),
+  dumbbell: defineProfile({
+    title: 'Crunchy Orbit', bpm: 124, root: 55,
+    progression: [[0, 'M'], [5, 'M'], [-3, 'm'], [7, 'M']],
+    drums: 'four', bassFigure: 'pump', arp: 'pulse', motif: 'zigzag',
+    brightness: 1.25, waves: { arp: 'square' },
+  }),
+  pelican: defineProfile({
+    title: 'Beak Boogie', bpm: 116, root: 53,
+    progression: [[0, 'M'], [-5, 'M'], [-3, 'm'], [-7, 'M']],
+    drums: 'four', bassFigure: 'classic', arp: 'orbit', motif: 'sparkle',
+    swing: 0.08,
+  }),
+  egg: defineProfile({
+    title: 'Sunny Side Up', bpm: 90, root: 62,
+    progression: [[0, 'M'], [-3, 'm'], [-7, 'M'], [3, 'M']],
+    drums: 'half', bassFigure: 'sparse', arp: 'fall', motif: 'sing',
+    brightness: 0.85,
+    waves: { bass: 'triangle', arp: 'sine', shimmer: 'triangle', pad: 'triangle', lead: 'sine' },
+  }),
+  cone: defineProfile({
+    title: 'Confetti Cannon', bpm: 132, root: 57,
+    progression: [[0, 'm'], [8, 'M'], [3, 'M'], [-4, 'M']],
+    drums: 'break', bassFigure: 'sync', arp: 'zig', motif: 'zigzag',
+    brightness: 1.35, waves: { bass: 'square', arp: 'square', lead: 'square' },
+  }),
+  trifid: defineProfile({
+    title: 'Triple Scoop', bpm: 104, root: 57,
+    progression: [[0, 'M'], [-5, 'm'], [3, 'M'], [-2, 'm']],
+    drums: 'four', bassFigure: 'classic', arp: 'drift', motif: 'sing',
+    swing: 0.1,
+  }),
+  boomerang: defineProfile({
+    title: 'Boomerang Bounce', bpm: 120, root: 55,
+    progression: [[0, 'm'], [5, 'M'], [-4, 'M'], [7, 'M']],
+    drums: 'drive', bassFigure: 'pump', arp: 'pulse', motif: 'hero',
+    brightness: 1.2,
+  }),
 };
 
 export function getMusicProfile(key) {
