@@ -37,7 +37,13 @@ const updateChip = document.querySelector('#update-chip');
 const updateLabel = document.querySelector('#update-label');
 
 const isSmallScreen = window.matchMedia('(max-width: 720px)').matches;
-const starCount = isSmallScreen ? 42000 : 95000;
+const STAR_COUNT_KEY = 'nebula09-stars';
+const defaultStarCount = isSmallScreen ? 42000 : 95000;
+// Stored values are untrusted — clamp into the slider's range.
+let starCount = Math.min(
+  Math.max(Math.round(Number(localStorage.getItem(STAR_COUNT_KEY)) || defaultStarCount), 10000),
+  160000,
+);
 starCountEl.textContent = starCount.toLocaleString('en-US');
 
 // --- Renderer -------------------------------------------------------------
@@ -135,13 +141,33 @@ const starfield = createStarfield();
 scene.add(starfield);
 
 // --- Galaxy ---------------------------------------------------------------
-const galaxy = createGalaxy({
+let galaxy = createGalaxy({
   count: starCount,
   radius: 26,
   branches: 5,
   theme: THEMES.nebula,
 });
 scene.add(galaxy.group);
+
+// Changing the star count swaps the whole galaxy out for a fresh one.
+function disposeGalaxy(old) {
+  old.group.traverse((obj) => {
+    obj.geometry?.dispose();
+    (Array.isArray(obj.material) ? obj.material : [obj.material]).forEach((m) => {
+      m?.map?.dispose();
+      m?.dispose();
+    });
+  });
+}
+
+function buildGalaxy(count) {
+  starCount = count;
+  starCountEl.textContent = count.toLocaleString('en-US');
+  scene.remove(galaxy.group);
+  disposeGalaxy(galaxy);
+  galaxy = createGalaxy({ count, radius: 26, branches: 5, theme: currentTheme });
+  scene.add(galaxy.group);
+}
 
 // --- Visitor ships --------------------------------------------------------
 // Hail Mary-style ships cruise past every so often. Click one and it
@@ -621,6 +647,58 @@ vault.addEventListener('click', (event) => {
   if (event.target.closest('[data-vault-close]')) closeVault();
 });
 
+// --- Star settings --------------------------------------------------------
+const settingsPanel = document.querySelector('#settings-panel');
+const starRange = document.querySelector('#star-range');
+const starRangeCount = document.querySelector('#star-range-count');
+let settingsOpen = false;
+
+function openSettings() {
+  if (settingsOpen) return;
+  settingsOpen = true;
+  starRange.value = String(starCount);
+  starRangeCount.textContent = starCount.toLocaleString('en-US');
+  settingsPanel.classList.add('is-open');
+  settingsPanel.setAttribute('aria-hidden', 'false');
+  settingsPanel.querySelector('.vault-close')?.focus({ preventScroll: true });
+}
+
+function closeSettings() {
+  if (!settingsOpen) return;
+  settingsOpen = false;
+  settingsPanel.classList.remove('is-open');
+  settingsPanel.setAttribute('aria-hidden', 'true');
+  brandStar?.focus({ preventScroll: true });
+}
+
+document.querySelector('#settings')?.addEventListener('click', openSettings);
+settingsPanel.addEventListener('click', (event) => {
+  if (
+    event.target.classList.contains('vault-backdrop') ||
+    event.target.closest('[data-settings-close]')
+  ) {
+    closeSettings();
+  }
+});
+
+// The label updates live while dragging; the galaxy rebuilds on release.
+starRange.value = String(starCount);
+starRangeCount.textContent = starCount.toLocaleString('en-US');
+starRange.addEventListener('input', () => {
+  starRangeCount.textContent = Number(starRange.value).toLocaleString('en-US');
+});
+starRange.addEventListener('change', () => {
+  const next = Number(starRange.value);
+  if (next === starCount) return;
+  buildGalaxy(next);
+  try {
+    localStorage.setItem(STAR_COUNT_KEY, String(next));
+  } catch {
+    // Private mode or a full store — the choice just doesn't persist.
+  }
+  toast(`✦ ${next.toLocaleString('en-US')} stars`, 1800);
+});
+
 function registerLogoPress() {
   vaultTaps += 1;
   window.clearTimeout(vaultTapTimer);
@@ -895,6 +973,12 @@ window.addEventListener('keydown', (event) => {
       applyNebulaPreset(preset);
       closeVault();
     }
+    return;
+  }
+
+  if (settingsOpen && event.key === 'Escape') {
+    event.preventDefault();
+    closeSettings();
     return;
   }
 

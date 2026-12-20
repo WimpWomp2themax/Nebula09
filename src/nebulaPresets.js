@@ -1,8 +1,8 @@
 /**
- * Twenty secret nebula palettes.
+ * Twenty-two secret nebula palettes.
  *
  * The first nine (numbers 1–8 and 10) are unlocked from the start by
- * tapping the logo. The other eleven (numbers 11–21) are delivered by
+ * tapping the logo. The other thirteen (numbers 11–23) are delivered by
  * the spaceships that fly past — click a ship to add its nebula to the
  * vault. Numbers leave 09 for the normal galaxy themes.
  * Each one is a complete theme: star colors, core, halo, rings and gas.
@@ -298,5 +298,35 @@ export const NEBULA_PRESETS = [
     ring: '#ffcf7a',
     nebula: ['#ffb03d', '#8a5cff', '#2ec8ff'],
     bloom: 1.07,
+  },
+  {
+    key: 'tarantula',
+    label: 'Fuzzy Spider Friend',
+    number: 22,
+    subtitle: 'Tarantula · a big fuzzy friend with too many legs',
+    viaShip: true,
+    accent: '#ff6bb8',
+    bg: '#0a0410',
+    stops: ['#ffeaf6', '#ffb8e0', '#ff6bb8', '#b44dff', '#4f8aff'],
+    core: '#ffdaf0',
+    halo: '#ff3da0',
+    ring: '#ff9ad4',
+    nebula: ['#ff6bb8', '#b44dff', '#ffd2ec'],
+    bloom: 1.05,
+  },
+  {
+    key: 'butterfly',
+    label: 'Butterfly Kisses',
+    number: 23,
+    subtitle: 'Butterfly · fiery wings, gentle landings',
+    viaShip: true,
+    accent: '#ff9a4d',
+    bg: '#0a0603',
+    stops: ['#fff2e0', '#ffc48a', '#ff9a4d', '#ff5c7a', '#8a4dff'],
+    core: '#ffe4c9',
+    halo: '#ff7a2e',
+    ring: '#ffbe8a',
+    nebula: ['#ff9a4d', '#ff5c7a', '#ffd9b0'],
+    bloom: 1.03,
   },
 ];

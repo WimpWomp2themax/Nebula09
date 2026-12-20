@@ -892,3 +892,24 @@ h1 span.number-pop {
     transition: none;
   }
 }
+
+/* --- Star settings -------------------------------------------------------- */
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 26px 0 30px;
+}
+
+.settings-row input[type='range'] {
+  flex: 1;
+  accent-color: var(--accent, #ff5ea8);
+}
+
+.settings-row output {
+  min-width: 9ch;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 18px;
+  color: var(--accent, #ff5ea8);
+  text-align: right;
+}
