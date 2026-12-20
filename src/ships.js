@@ -198,7 +198,7 @@ export function createShipFleet(scene, { maxShips = 2, onSpawn } = {}) {
   function update(dt, elapsed) {
     if (elapsed >= nextSpawnAt) {
       spawn();
-      nextSpawnAt = elapsed + 13 + Math.random() * 9;
+      nextSpawnAt = elapsed + 40 + Math.random() * 30;
     }
 
     for (const ship of ships) {
@@ -238,6 +238,9 @@ export function createShipFleet(scene, { maxShips = 2, onSpawn } = {}) {
     update,
     spawn,
     boost,
-    hitTargets: ships.map((ship) => ship.hit),
+    // Only ships on screen are catchable; three.js raycasts invisible meshes too.
+    get hitTargets() {
+      return ships.filter((ship) => ship.active).map((ship) => ship.hit);
+    },
   };
 }
