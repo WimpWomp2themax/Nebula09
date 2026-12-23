@@ -406,35 +406,36 @@ const TRACK_VARIANTS = {
 
 const builtProfiles = new Map();
 
-function buildProfile(raw) {
-  if (!builtProfiles.has(raw)) builtProfiles.set(raw, defineProfile(raw));
-  return builtProfiles.get(raw);
+// Build a remix from an already-resolved profile; defineProfile() must only
+// ever run once per profile or its name lookups (drums, motifs…) are lost.
+function deriveProfile(defined, spec) {
+  return {
+    ...defined,
+    title: `${defined.title} — ${spec.title}`,
+    bpm: Math.min(138, Math.max(72, defined.bpm + spec.bpm)),
+    drums: DRUMS[spec.drums],
+    bassFigure: BASS_FIGURES[spec.bassFigure],
+    arpShape: ARP_SHAPES[spec.arp],
+    motif: MOTIFS[spec.motif],
+    arpEvery: spec.arpEvery ?? defined.arpEvery,
+    swing: spec.swing ?? defined.swing,
+    brightness: defined.brightness + spec.brightness,
+    waves: { ...defined.waves, ...spec.waves },
+  };
 }
 
 export function getMusicProfile(key) {
   if (!key?.includes('#')) {
-    return MUSIC_PROFILES[key] ? buildProfile(MUSIC_PROFILES[key]) : buildProfile(MUSIC_PROFILES.nebula);
+    return MUSIC_PROFILES[key] ?? MUSIC_PROFILES.nebula;
   }
 
   if (builtProfiles.has(key)) return builtProfiles.get(key);
   const [base, kind] = key.split('#');
-  const raw = MUSIC_PROFILES[base] ?? MUSIC_PROFILES.nebula;
+  const profile = MUSIC_PROFILES[base] ?? MUSIC_PROFILES.nebula;
   const spec = TRACK_VARIANTS[kind];
-  if (!spec) return buildProfile(raw);
+  if (!spec) return profile;
 
-  const derived = defineProfile({
-    ...raw,
-    title: `${raw.title} — ${spec.title}`,
-    bpm: Math.min(138, Math.max(72, raw.bpm + spec.bpm)),
-    drums: spec.drums,
-    bassFigure: spec.bassFigure,
-    arp: spec.arp,
-    motif: spec.motif,
-    arpEvery: spec.arpEvery ?? raw.arpEvery,
-    swing: spec.swing ?? raw.swing,
-    brightness: raw.brightness + spec.brightness,
-    waves: { ...raw.waves, ...spec.waves },
-  });
+  const derived = deriveProfile(profile, spec);
   builtProfiles.set(key, derived);
   return derived;
 }
