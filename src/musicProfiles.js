@@ -300,7 +300,7 @@ export const MUSIC_PROFILES = {
     arpEvery: 2, brightness: 0.85,
     waves: { bass: 'triangle', arp: 'sine', shimmer: 'sine', pad: 'triangle', lead: 'sine' },
   }),
-  // Ship-delivered nebulae (vault numbers 11–21).
+  // Ship-delivered nebulae (vault numbers 11–23).
   bubble: defineProfile({
     title: 'Bubble Pop', bpm: 118, root: 57,
     progression: [[0, 'M'], [-5, 'M'], [3, 'm'], [8, 'M']],
@@ -369,8 +369,72 @@ export const MUSIC_PROFILES = {
     drums: 'drive', bassFigure: 'pump', arp: 'pulse', motif: 'hero',
     brightness: 1.2,
   }),
+  tarantula: defineProfile({
+    title: 'Fuzzy Eight Legs', bpm: 98, root: 53,
+    progression: [[0, 'm'], [3, 'M'], [-4, 'M'], [5, 'm']],
+    drums: 'pulse', bassFigure: 'classic', arp: 'drift', motif: 'sing',
+    swing: 0.08,
+  }),
+  butterfly: defineProfile({
+    title: 'Wing Flutters', bpm: 110, root: 60,
+    progression: [[0, 'M'], [8, 'M'], [-5, 'M'], [3, 'm']],
+    drums: 'four', bassFigure: 'sync', arp: 'rise', motif: 'sparkle',
+    brightness: 1.1,
+  }),
 };
 
+// Sunny/Frosty/Zesty-style remixes, so every nebula gets four tracks just
+// like the main galaxy. Same recipe for every base profile.
+const TRACK_VARIANTS = {
+  1: {
+    title: 'Sunrise',
+    bpm: +14, drums: 'drive', bassFigure: 'pump', arp: 'pulse', motif: 'hero',
+    brightness: +0.18, waves: { arp: 'square', lead: 'square' },
+  },
+  2: {
+    title: 'Frost',
+    bpm: -18, drums: 'half', bassFigure: 'sparse', arp: 'fall', motif: 'ghost', arpEvery: 2,
+    brightness: -0.15,
+    waves: { bass: 'triangle', arp: 'sine', shimmer: 'triangle', pad: 'triangle', lead: 'sine' },
+  },
+  3: {
+    title: 'Acid',
+    bpm: +8, drums: 'break', bassFigure: 'sync', arp: 'zig', motif: 'zigzag', swing: 0.1,
+    brightness: +0.3, waves: { bass: 'square', arp: 'square', lead: 'square' },
+  },
+};
+
+const builtProfiles = new Map();
+
+function buildProfile(raw) {
+  if (!builtProfiles.has(raw)) builtProfiles.set(raw, defineProfile(raw));
+  return builtProfiles.get(raw);
+}
+
 export function getMusicProfile(key) {
-  return MUSIC_PROFILES[key] ?? MUSIC_PROFILES.nebula;
+  if (!key?.includes('#')) {
+    return MUSIC_PROFILES[key] ? buildProfile(MUSIC_PROFILES[key]) : buildProfile(MUSIC_PROFILES.nebula);
+  }
+
+  if (builtProfiles.has(key)) return builtProfiles.get(key);
+  const [base, kind] = key.split('#');
+  const raw = MUSIC_PROFILES[base] ?? MUSIC_PROFILES.nebula;
+  const spec = TRACK_VARIANTS[kind];
+  if (!spec) return buildProfile(raw);
+
+  const derived = defineProfile({
+    ...raw,
+    title: `${raw.title} — ${spec.title}`,
+    bpm: Math.min(138, Math.max(72, raw.bpm + spec.bpm)),
+    drums: spec.drums,
+    bassFigure: spec.bassFigure,
+    arp: spec.arp,
+    motif: spec.motif,
+    arpEvery: spec.arpEvery ?? raw.arpEvery,
+    swing: spec.swing ?? raw.swing,
+    brightness: raw.brightness + spec.brightness,
+    waves: { ...raw.waves, ...spec.waves },
+  });
+  builtProfiles.set(key, derived);
+  return derived;
 }

@@ -913,3 +913,11 @@ h1 span.number-pop {
   color: var(--accent, #ff5ea8);
   text-align: right;
 }
+
+.theme-label {
+  min-width: 0;
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -12,7 +12,7 @@ import '@fontsource/space-grotesk/400.css';
 import '@fontsource/space-grotesk/500.css';
 import './style.css';
 
-import { THEMES, THEME_KEYS } from './themes.js';
+import { THEMES, getGalaxyThemes, resolveTheme } from './themes.js';
 import { NEBULA_PRESETS } from './nebulaPresets.js';
 import { createGalaxy } from './galaxy.js';
 import { createShipFleet } from './ships.js';
@@ -35,6 +35,8 @@ const vaultClose = document.querySelector('.vault-close');
 const vaultCountEl = document.querySelector('#vault-count');
 const updateChip = document.querySelector('#update-chip');
 const updateLabel = document.querySelector('#update-label');
+const homeButton = document.querySelector('#home-button');
+const vaultButton = document.querySelector('#vault-button');
 
 const isSmallScreen = window.matchMedia('(max-width: 720px)').matches;
 const STAR_COUNT_KEY = 'nebula09-stars';
@@ -426,6 +428,7 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+let currentGalaxy = 'nebula';
 let currentTheme = THEMES.nebula;
 let activePresetKey = null;
 let bloomBase = THEMES.nebula.bloom;
@@ -450,16 +453,21 @@ function setBrandNumber(number = 9) {
 }
 
 function applyTheme(key, { announce = true, immediate = false } = {}) {
-  const theme = THEMES[key];
-  if (!theme) return;
+  const resolved = resolveTheme(key);
+  if (!resolved) return;
+  const { galaxyKey, theme } = resolved;
+  const preset = galaxyKey === 'nebula'
+    ? null
+    : NEBULA_PRESETS.find((item) => item.key === galaxyKey);
 
+  currentGalaxy = galaxyKey;
   currentTheme = theme;
-  activePresetKey = null;
+  activePresetKey = preset?.key ?? null;
   audio.setTrack(key);
   soundButton.title = `${audio.trackTitle} · procedural soundtrack`;
-  setBrandNumber(9);
-  vaultGrid?.querySelectorAll('.vault-card.is-active').forEach((card) => {
-    card.classList.remove('is-active');
+  setBrandNumber(preset?.number ?? 9);
+  vaultGrid?.querySelectorAll('.vault-card').forEach((card) => {
+    card.classList.toggle('is-active', card.dataset.preset === activePresetKey);
   });
   galaxy.setTheme(theme, immediate);
   scene.background.set(theme.bg);
@@ -471,14 +479,33 @@ function applyTheme(key, { announce = true, immediate = false } = {}) {
   root.style.setProperty('--bg', theme.bg);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.bg);
 
-  themeButtons.forEach((button) => {
-    const active = button.dataset.theme === key;
+  // The dock always shows the four looks of the current galaxy.
+  const variantLabels = ['Home', 'Sunny', 'Frosty', 'Zesty'];
+  themeButtons.forEach((button, index) => {
+    const entry = getGalaxyThemes(galaxyKey)[index];
+    if (!entry) return;
+    button.dataset.theme = entry.key;
+    button.querySelector('.swatch')?.style.setProperty('--swatch', entry.theme.accent);
+    const label = button.querySelector('.theme-label');
+    if (label) {
+      label.textContent = index === 0
+        ? (galaxyKey === 'nebula' ? 'Home' : entry.theme.label)
+        : variantLabels[index];
+    }
+    const active = entry.key === key;
     button.classList.toggle('is-active', active);
     button.setAttribute('aria-pressed', String(active));
   });
+  homeButton.hidden = galaxyKey === 'nebula';
+
+  if (preset) {
+    pulse = Math.max(pulse, 0.55);
+    galaxy.stirNebulae(new THREE.Vector3(0, 0, 0), Infinity, 0.5);
+  }
 
   if (announce) {
-    toast(`${theme.label} mode${audio.enabled ? ` · ♪ ${audio.trackTitle}` : ''}`);
+    const prefix = preset ? `✦ ${preset.label} · Nebula ${preset.number}` : `${theme.label} mode`;
+    toast(`${prefix}${audio.enabled ? ` · ♪ ${audio.trackTitle}` : ''}`);
   }
 }
 
@@ -498,40 +525,6 @@ let vaultOpenedAt = 0;
 // Taps that opened the vault keep landing on the backdrop for a moment.
 // Ignore those so a fast tapper doesn't close the menu they just opened.
 const VAULT_CLOSE_GRACE_MS = 900;
-
-function applyNebulaPreset(preset) {
-  activePresetKey = preset.key;
-  currentTheme = preset;
-  audio.setTrack(preset.key);
-  soundButton.title = `${audio.trackTitle} · procedural soundtrack`;
-  setBrandNumber(preset.number ?? 9);
-
-  galaxy.setTheme(preset, false);
-  scene.background.set(preset.bg);
-  bloomBase = preset.bloom;
-
-  const root = document.documentElement;
-  root.style.setProperty('--accent', preset.accent);
-  root.style.setProperty('--accent-soft', hexToRgba(preset.accent, 0.16));
-  root.style.setProperty('--bg', preset.bg);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', preset.bg);
-
-  themeButtons.forEach((button) => {
-    button.classList.remove('is-active');
-    button.setAttribute('aria-pressed', 'false');
-  });
-
-  [...vaultGrid.children].forEach((card) => {
-    card.classList.toggle('is-active', card.dataset.preset === preset.key);
-  });
-
-  pulse = Math.max(pulse, 0.55);
-  galaxy.stirNebulae(new THREE.Vector3(0, 0, 0), Infinity, 0.5);
-  toast(
-    `✦ ${preset.label} · Nebula ${preset.number} unlocked${audio.enabled ? ` · ♪ ${audio.trackTitle}` : ''}`,
-    2200,
-  );
-}
 
 function makeVaultCard(preset, index) {
   const card = document.createElement('button');
@@ -555,7 +548,7 @@ function makeVaultCard(preset, index) {
     </span>
   `;
   card.addEventListener('click', () => {
-    applyNebulaPreset(preset);
+    applyTheme(preset.key);
     closeVault();
   });
   return card;
@@ -601,7 +594,9 @@ function unlockNextNebula() {
 
   vaultGrid.appendChild(makeVaultCard(next, 0));
   updateVaultCount();
-  toast(`🛸 ${next.label} added to the vault!`, 3000);
+  applyTheme(next.key, { announce: false });
+  openVault();
+  toast(`🛸 ${next.label} delivered — enjoy the new galaxy!`, 3000);
 }
 
 defaultPresets.forEach((preset, index) => {
@@ -617,10 +612,18 @@ shipPresets
 
 updateVaultCount();
 
+// The vault button appears once the vault has been found — either by the
+// seven logo taps or by catching a ship (unlocks persist across visits).
+if (unlockedShipKeys.size > 0) vaultButton.hidden = false;
+
+vaultButton?.addEventListener('click', openVault);
+homeButton?.addEventListener('click', () => applyTheme('nebula'));
+
 function openVault() {
   if (vaultOpen) return;
   vaultOpen = true;
   vaultOpenedAt = performance.now();
+  vaultButton.hidden = false;
   vault.classList.add('is-open');
   vault.setAttribute('aria-hidden', 'false');
   [...vaultGrid.children].forEach((card) => {
@@ -970,7 +973,7 @@ window.addEventListener('keydown', (event) => {
     const preset = NEBULA_PRESETS.find((item) => item.number === presetNumber);
     if (preset) {
       event.preventDefault();
-      applyNebulaPreset(preset);
+      applyTheme(preset.key);
       closeVault();
     }
     return;
@@ -1001,8 +1004,8 @@ window.addEventListener('keydown', (event) => {
   }
 
   const number = Number(event.key);
-  if (Number.isInteger(number) && number >= 1 && number <= THEME_KEYS.length) {
-    applyTheme(THEME_KEYS[number - 1]);
+  if (Number.isInteger(number) && number >= 1 && number <= 4) {
+    applyTheme(getGalaxyThemes(currentGalaxy)[number - 1]?.key);
   }
 });
 

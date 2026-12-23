@@ -51,18 +51,21 @@
 
     <div class="hud dock-wrap">
       <div class="dock" role="toolbar" aria-label="Galaxy controls">
+        <button class="chip" id="home-button" hidden>
+          <span class="glyph" aria-hidden="true">⌂</span>Home
+        </button>
         <div class="themes" role="group" aria-label="Color theme">
           <button class="chip theme is-active" data-theme="nebula" aria-pressed="true">
-            <span class="swatch" style="--swatch: #ff5ea8" aria-hidden="true"></span>Home
+            <span class="swatch" style="--swatch: #ff5ea8" aria-hidden="true"></span><span class="theme-label">Home</span>
           </button>
           <button class="chip theme" data-theme="lava" aria-pressed="false">
-            <span class="swatch" style="--swatch: #ff7a18" aria-hidden="true"></span>Sunny
+            <span class="swatch" style="--swatch: #ff7a18" aria-hidden="true"></span><span class="theme-label">Sunny</span>
           </button>
           <button class="chip theme" data-theme="ice" aria-pressed="false">
-            <span class="swatch" style="--swatch: #7ee8ff" aria-hidden="true"></span>Frosty
+            <span class="swatch" style="--swatch: #7ee8ff" aria-hidden="true"></span><span class="theme-label">Frosty</span>
           </button>
           <button class="chip theme" data-theme="toxic" aria-pressed="false">
-            <span class="swatch" style="--swatch: #9dff3c" aria-hidden="true"></span>Zesty
+            <span class="swatch" style="--swatch: #9dff3c" aria-hidden="true"></span><span class="theme-label">Zesty</span>
           </button>
         </div>
         <span class="sep" aria-hidden="true"></span>
@@ -77,6 +80,9 @@
         </button>
         <button class="chip" id="settings">
           <span class="glyph" aria-hidden="true">⚙</span>Stars
+        </button>
+        <button class="chip" id="vault-button" hidden>
+          <span class="glyph" aria-hidden="true">✦</span>Vault
         </button>
       </div>
       <p class="dock-note">keys 1–4 themes · space supernova · t tour · m sound</p>
