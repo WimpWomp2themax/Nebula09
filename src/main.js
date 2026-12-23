@@ -480,7 +480,7 @@ function applyTheme(key, { announce = true, immediate = false } = {}) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.bg);
 
   // The dock always shows the four looks of the current galaxy.
-  const variantLabels = ['Home', 'Sunny', 'Frosty', 'Zesty'];
+  const variantLabels = ['Home', 'Lava', 'Ice', 'Acid'];
   themeButtons.forEach((button, index) => {
     const entry = getGalaxyThemes(galaxyKey)[index];
     if (!entry) return;

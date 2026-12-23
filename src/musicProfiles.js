@@ -387,12 +387,12 @@ export const MUSIC_PROFILES = {
 // like the main galaxy. Same recipe for every base profile.
 const TRACK_VARIANTS = {
   1: {
-    title: 'Sunrise',
+    title: 'Lava',
     bpm: +14, drums: 'drive', bassFigure: 'pump', arp: 'pulse', motif: 'hero',
     brightness: +0.18, waves: { arp: 'square', lead: 'square' },
   },
   2: {
-    title: 'Frost',
+    title: 'Ice',
     bpm: -18, drums: 'half', bassFigure: 'sparse', arp: 'fall', motif: 'ghost', arpEvery: 2,
     brightness: -0.15,
     waves: { bass: 'triangle', arp: 'sine', shimmer: 'triangle', pad: 'triangle', lead: 'sine' },

@@ -17,7 +17,7 @@ export const THEMES = {
     bloom: 1.0,
   },
   lava: {
-    label: 'Sunny',
+    label: 'Lava',
     accent: '#ff7a18',
     bg: '#0a0402',
     stops: ['#fffbd1', '#ffd23d', '#ff7a18', '#ff2d55', '#7a1cff'],
@@ -28,7 +28,7 @@ export const THEMES = {
     bloom: 1.05,
   },
   ice: {
-    label: 'Frosty',
+    label: 'Ice',
     accent: '#7ee8ff',
     bg: '#02050d',
     stops: ['#f2fbff', '#b8ecff', '#5fd3ff', '#4f7cff', '#8b5cf6'],
@@ -39,7 +39,7 @@ export const THEMES = {
     bloom: 0.85,
   },
   toxic: {
-    label: 'Zesty',
+    label: 'Acid',
     accent: '#9dff3c',
     bg: '#020a05',
     stops: ['#f6ffb8', '#c8ff4d', '#7dff3c', '#00ffb3', '#00a6ff'],
@@ -107,9 +107,9 @@ function shiftHue(hex, deg, satMul) {
 
 // Matches the main galaxy's Sunny / Frosty / Zesty vibes.
 const PALETTE_VARIANTS = {
-  1: { label: 'Sunny', hue: 35, sat: 1.1, bloom: 1.06 },
-  2: { label: 'Frosty', hue: 180, sat: 0.85, bloom: 0.88 },
-  3: { label: 'Zesty', hue: -70, sat: 1.15, bloom: 1.0 },
+  1: { label: 'Lava', hue: 35, sat: 1.1, bloom: 1.06 },
+  2: { label: 'Ice', hue: 180, sat: 0.85, bloom: 0.88 },
+  3: { label: 'Acid', hue: -70, sat: 1.15, bloom: 1.0 },
 };
 
 function deriveTheme(base, kind) {
