@@ -921,3 +921,8 @@ h1 span.number-pop {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.vault-exit.danger {
+  border-color: rgba(255, 92, 92, 0.5);
+  color: #ff9a9a;
+}

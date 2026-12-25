@@ -531,6 +531,7 @@ function makeVaultCard(preset, index) {
   card.type = 'button';
   card.className = 'vault-card';
   card.dataset.preset = preset.key;
+  if (preset.viaShip) card.dataset.ship = 'true';
   card.setAttribute('aria-label', `${preset.label} · Nebula ${preset.number}`);
   card.style.setProperty('--c1', preset.nebula[0]);
   card.style.setProperty('--c2', preset.nebula[1]);
@@ -700,6 +701,46 @@ starRange.addEventListener('change', () => {
     // Private mode or a full store — the choice just doesn't persist.
   }
   toast(`✦ ${next.toLocaleString('en-US')} stars`, 1800);
+});
+
+// --- Clear progress --------------------------------------------------------
+const clearButton = document.querySelector('#clear-progress');
+const clearLabel = document.querySelector('#clear-progress-label');
+let clearArmed = false;
+let clearTimer = 0;
+
+clearButton?.addEventListener('click', () => {
+  if (!clearArmed) {
+    // Two taps: the first just arms the button, so a stray click can't wipe saves.
+    clearArmed = true;
+    clearLabel.textContent = 'Tap again to confirm';
+    clearTimer = window.setTimeout(() => {
+      clearArmed = false;
+      clearLabel.textContent = 'Clear progress';
+    }, 3000);
+    return;
+  }
+
+  window.clearTimeout(clearTimer);
+  clearArmed = false;
+  clearLabel.textContent = 'Clear progress';
+
+  try {
+    localStorage.removeItem(VAULT_UNLOCKS_KEY);
+    localStorage.removeItem(STAR_COUNT_KEY);
+  } catch {
+    // Private mode — the in-memory reset still happens this session.
+  }
+
+  unlockedShipKeys = new Set();
+  vaultGrid.querySelectorAll('[data-ship]').forEach((card) => card.remove());
+  updateVaultCount();
+  vaultButton.hidden = true;
+  buildGalaxy(defaultStarCount);
+  starRange.value = String(defaultStarCount);
+  starRangeCount.textContent = defaultStarCount.toLocaleString('en-US');
+  applyTheme('nebula', { announce: false, immediate: true });
+  toast('✦ progress cleared — a fresh galaxy awaits', 2400);
 });
 
 function registerLogoPress() {
