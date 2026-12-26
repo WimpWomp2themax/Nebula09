@@ -39,8 +39,15 @@ const homeButton = document.querySelector('#home-button');
 const vaultButton = document.querySelector('#vault-button');
 
 const isSmallScreen = window.matchMedia('(max-width: 720px)').matches;
+// iPads (and other tablets) report a desktop-sized viewport and, on iPadOS,
+// a desktop user agent, but only have a phone-class GPU. Touch + coarse
+// pointer identifies them; desktop touchscreens keep a fine mouse pointer.
+const isTablet = !isSmallScreen &&
+  navigator.maxTouchPoints > 1 &&
+  window.matchMedia('(pointer: coarse)').matches;
+const isLite = isSmallScreen || isTablet;
 const STAR_COUNT_KEY = 'nebula09-stars';
-const defaultStarCount = isSmallScreen ? 42000 : 95000;
+const defaultStarCount = isLite ? 42000 : 95000;
 // Stored values are untrusted — clamp into the slider's range.
 let starCount = Math.min(
   Math.max(Math.round(Number(localStorage.getItem(STAR_COUNT_KEY)) || defaultStarCount), 10000),
@@ -64,7 +71,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(THEMES.nebula.bg);
 
 const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 900);
-camera.position.set(0, isSmallScreen ? 20 : 17, isSmallScreen ? 47 : 39);
+camera.position.set(0, isLite ? 20 : 17, isLite ? 47 : 39);
 
 // --- Background stars -----------------------------------------------------
 function makeStarTexture() {
@@ -91,9 +98,9 @@ function createStarfield() {
   const texture = makeStarTexture();
   const palette = ['#ffffff', '#cfe3ff', '#ffd8ef', '#fff0c2', '#a9c3ff'];
   const layers = [
-    { count: isSmallScreen ? 1400 : 2600, size: 1.2, opacity: 0.7 },
-    { count: isSmallScreen ? 260 : 520, size: 2.2, opacity: 0.75 },
-    { count: isSmallScreen ? 40 : 80, size: 4.6, opacity: 0.65 },
+    { count: isLite ? 1400 : 2600, size: 1.2, opacity: 0.7 },
+    { count: isLite ? 260 : 520, size: 2.2, opacity: 0.75 },
+    { count: isLite ? 40 : 80, size: 4.6, opacity: 0.65 },
   ];
 
   for (const layer of layers) {
@@ -176,7 +183,7 @@ function buildGalaxy(count) {
 // delivers a brand-new nebula to the vault.
 let shipHintShown = false;
 const shipFleet = createShipFleet(scene, {
-  maxShips: isSmallScreen ? 1 : 2,
+  maxShips: isLite ? 1 : 2,
   onSpawn: () => {
     if (shipHintShown || vaultOpen) return;
     shipHintShown = true;
