@@ -710,6 +710,60 @@ starRange.addEventListener('change', () => {
   toast(`✦ ${next.toLocaleString('en-US')} stars`, 1800);
 });
 
+// --- Ship frequency + hints ------------------------------------------------
+const shipRange = document.querySelector('#ship-range');
+const shipRangeLabel = document.querySelector('#ship-range-label');
+const hintsToggle = document.querySelector('#hints-toggle');
+const hintsEl = document.querySelector('.hints');
+const SHIPS_KEY = 'nebula09-ships';
+const HINTS_KEY = 'nebula09-hints';
+const SHIP_MODES = [
+  { label: 'Off', every: 0 },
+  { label: 'Often', every: 0.45 },
+  { label: 'Default', every: 1 },
+  { label: 'Rare', every: 2.2 },
+  { label: 'Very rare', every: 4.5 },
+];
+
+function setShipMode(index) {
+  const mode = SHIP_MODES[index] ?? SHIP_MODES[2];
+  shipFleet.setCadence(mode.every);
+  shipRange.value = String(SHIP_MODES.indexOf(mode));
+  shipRangeLabel.textContent = mode.label;
+}
+
+const storedShips = localStorage.getItem(SHIPS_KEY);
+setShipMode(storedShips === null ? 2 : Math.round(Number(storedShips)));
+shipRange.addEventListener('input', () => {
+  shipRangeLabel.textContent = SHIP_MODES[Number(shipRange.value)]?.label ?? '';
+});
+shipRange.addEventListener('change', () => {
+  setShipMode(Number(shipRange.value));
+  try {
+    localStorage.setItem(SHIPS_KEY, shipRange.value);
+  } catch {
+    // Private mode — the choice just doesn't persist.
+  }
+});
+
+function setHints(on) {
+  hintsEl.style.display = on ? '' : 'none';
+  hintsToggle.textContent = on ? 'Shown' : 'Hidden';
+  hintsToggle.setAttribute('aria-pressed', String(on));
+}
+
+const storedHints = localStorage.getItem(HINTS_KEY);
+setHints(storedHints === null ? true : storedHints === '1');
+hintsToggle.addEventListener('click', () => {
+  const on = hintsEl.style.display === 'none';
+  setHints(on);
+  try {
+    localStorage.setItem(HINTS_KEY, on ? '1' : '0');
+  } catch {
+    // Private mode — the choice just doesn't persist.
+  }
+});
+
 // --- Clear progress --------------------------------------------------------
 const clearButton = document.querySelector('#clear-progress');
 const clearLabel = document.querySelector('#clear-progress-label');
@@ -735,6 +789,8 @@ clearButton?.addEventListener('click', () => {
   try {
     localStorage.removeItem(VAULT_UNLOCKS_KEY);
     localStorage.removeItem(STAR_COUNT_KEY);
+    localStorage.removeItem(SHIPS_KEY);
+    localStorage.removeItem(HINTS_KEY);
   } catch {
     // Private mode — the in-memory reset still happens this session.
   }
@@ -746,6 +802,8 @@ clearButton?.addEventListener('click', () => {
   buildGalaxy(defaultStarCount);
   starRange.value = String(defaultStarCount);
   starRangeCount.textContent = defaultStarCount.toLocaleString('en-US');
+  setShipMode(2);
+  setHints(true);
   applyTheme('nebula', { announce: false, immediate: true });
   toast('✦ progress cleared — a fresh galaxy awaits', 2400);
 });

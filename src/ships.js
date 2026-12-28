@@ -152,7 +152,13 @@ export function createShipFleet(scene, { maxShips = 2, onSpawn } = {}) {
   }
 
   let nextSpawnAt = 5.5;
+  // 0 disables new spawns; otherwise a multiplier on the gap between ships.
+  let spawnEvery = 1;
   const lookTarget = new THREE.Vector3();
+
+  function setCadence(multiplier) {
+    spawnEvery = multiplier;
+  }
 
   function spawn() {
     const ship = ships.find((item) => !item.active);
@@ -196,9 +202,9 @@ export function createShipFleet(scene, { maxShips = 2, onSpawn } = {}) {
   }
 
   function update(dt, elapsed) {
-    if (elapsed >= nextSpawnAt) {
+    if (spawnEvery > 0 && elapsed >= nextSpawnAt) {
       spawn();
-      nextSpawnAt = elapsed + 40 + Math.random() * 30;
+      nextSpawnAt = elapsed + (40 + Math.random() * 30) * spawnEvery;
     }
 
     for (const ship of ships) {
@@ -238,6 +244,7 @@ export function createShipFleet(scene, { maxShips = 2, onSpawn } = {}) {
     update,
     spawn,
     boost,
+    setCadence,
     // Only ships on screen are catchable; three.js raycasts invisible meshes too.
     get hitTargets() {
       return ships.filter((ship) => ship.active).map((ship) => ship.hit);

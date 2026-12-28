@@ -926,3 +926,12 @@ h1 span.number-pop {
   border-color: rgba(255, 92, 92, 0.5);
   color: #ff9a9a;
 }
+
+.settings-label {
+  min-width: 6ch;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted, #9a93c0);
+}
