@@ -25,8 +25,9 @@ Three files change together: `index.html` has the control and its words, `src/ma
 
 ## If it starts hidden
 
-`hidden` on an element does nothing when its class sets `display`, as `chip` does. `src/style.css` has a rule for
-`.update-chip[hidden]`: give yours one too, and look at the page to see that it is gone.
+`hidden` on an element does nothing when its class sets `display`. `src/style.css` has a rule for `.chip[hidden]` and
+one for `.update-chip[hidden]`. Give a new class that sets `display` one too, and look at the page to see that the
+control is gone.
 
 ## If you change its words
 

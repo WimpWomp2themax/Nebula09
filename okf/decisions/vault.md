@@ -56,9 +56,10 @@ In the code, Home has the key `nebula`, and Acid has the key `toxic`.
 # Opening and clearing
 
 - Seven quick taps on the logo open the vault.
-- The **Vault** button was meant to stay hidden until a person has found the vault, by those taps or by catching a ship.
-  The **Home** button was meant to stay hidden while Home is on screen. Today both show from the first visit: the code
-  marks them `hidden`, but `.chip` in `src/style.css` sets `display`, and that wins.
+- The **Vault** button stays hidden until a person has found the vault, by those taps or by catching a ship. The app
+  remembers a caught ship, and does not remember the taps: after a reload, a person who has caught no ship finds the
+  vault again by the taps. **Clear progress** hides the button.
+- The **Home** button shows while a nebula is on screen, and stays hidden while Home or one of its other three looks is.
 - For 0.9 seconds after the vault opens, a tap beside it does not close it. A person who taps fast is still tapping
   there, and would close the vault they just opened.
 - **Clear progress** needs two taps, so that one stray click cannot wipe what a person has collected.
