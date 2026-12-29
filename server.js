@@ -11,6 +11,7 @@ const port = Number(process.env.PORT) || 4173;
 const host = process.env.HOST || '0.0.0.0';
 const version = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 const base = `http://127.0.0.1:${port}`;
+const VERSION_NUMBER = /^\d+\.\d+\.\d+([-+][\w.+-]+)?$/;
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -101,7 +102,9 @@ function portHolder() {
 async function probeHolder() {
   try {
     const r = await fetch(`${base}/__nebula09`, { signal: AbortSignal.timeout(1500) });
-    if (r.ok) return (await r.text()).trim() === version ? 'same' : 'older';
+    const answer = r.ok ? (await r.text()).trim() : '';
+    if (answer === version) return 'same';
+    if (VERSION_NUMBER.test(answer)) return 'older';
   } catch {
     // Nothing on the port answers this address. Ask for the page next.
   }

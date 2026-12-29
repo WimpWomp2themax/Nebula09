@@ -32,16 +32,12 @@ sources:
 |---|---|
 | another `npm start`, the same version | says that it is already live, and stops. The page then comes from the folder of that copy |
 | another `npm start` of any other version, or one of the two apps | stops that copy and takes the port |
-| a program that answers every address with a page, `/__nebula09` too | takes it for an older NEBULA 09, stops it and takes the port |
-| any other program | leaves it alone, and stops |
+| any other program, also one that answers every address | leaves it alone, and stops |
 
 "Any other version" includes a newer one: the server checks only whether the two versions are the same.
 
-Any successful answer to `/__nebula09` that is not the same version counts as another copy. The Windows app, the Debian
-package and copies from before the address existed answer it with their page, so they count. So does a program that has nothing
-to do with NEBULA 09 and answers every address with a page.
-
-If nothing useful comes from that address, the words `NEBULA 09` in the page at `/` mark another copy. Keep those words
-in `index.html`.
+An answer to `/__nebula09` counts only if it looks like a version number, such as 1.1.7. The Windows app, the Debian
+package and copies from before the address existed answer it with their page. The words `NEBULA 09` in the page at `/`
+mark those as another copy. Keep those words in `index.html`.
 
 Stopping the other copy works only on Linux: see [operating systems](../platforms/operating-systems.md).
