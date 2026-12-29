@@ -99,3 +99,11 @@ test('a program that answers every address is not taken for NEBULA 09, and keeps
   assert.doesNotMatch(output, /older NEBULA 09/i);
   assert.equal((await askExactly('/', takenPort)).body, 'hello from another program');
 });
+
+test('npm start says in plain words that another program holds the port', async (t) => {
+  const takenPort = await startAnotherProgram(t);
+  const { exitCode, output } = await runServerOnTakenPort(takenPort);
+  assert.match(output, new RegExp(`Port ${takenPort} is already in use by another program`));
+  assert.doesNotMatch(output, /EADDRINUSE|not found|^\s+at /m);
+  assert.equal(exitCode, 1);
+});

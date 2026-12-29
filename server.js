@@ -92,7 +92,7 @@ const server = createServer(async (req, res) => {
 
 function portHolder() {
   try {
-    const out = execSync(`ss -tlnpH 'sport = :${port}'`, { encoding: 'utf8' });
+    const out = execSync(`ss -tlnpH 'sport = :${port}'`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
     return Number(out.match(/pid=(\d+)/)?.[1]) || null;
   } catch {
     return null;
@@ -115,6 +115,12 @@ async function probeHolder() {
     // Nothing on the port answers as NEBULA 09.
   }
   return null;
+}
+
+function stopBecausePortIsTaken(pid) {
+  const program = pid ? `another program (pid ${pid})` : 'another program';
+  console.error(`\n  Port ${port} is already in use by ${program}.\n  Stop it or set PORT, e.g. PORT=8080 npm start.\n`);
+  process.exit(1);
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -142,10 +148,12 @@ if (holder === 'older') {
   }
 }
 
-if (holder !== 'older' && portHolder()) {
-  console.error(`\n  Port ${port} is already in use by another program (pid ${portHolder()}).\n  Stop it or set PORT, e.g. PORT=5000 npm start.\n`);
-  process.exit(1);
-}
+if (holder !== 'older' && portHolder()) stopBecausePortIsTaken(portHolder());
+
+server.on('error', (error) => {
+  if (error.code !== 'EADDRINUSE') throw error;
+  stopBecausePortIsTaken();
+});
 
 server.listen(port, host, () => {
   console.log(`\n  NEBULA 09 is live:\n`);

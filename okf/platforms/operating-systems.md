@@ -27,8 +27,9 @@ program. On a Mac, as tried at version 1.1.7:
 
 - when a different version of NEBULA 09 holds the port, `npm start` says that it cannot find the process, asks the
   person to stop it by hand, and ends;
-- when any other program holds the port, `npm start` ends with Node's own error, `address already in use`, and not with
-  a plain message. Another port avoids it: `PORT=8080 npm start`.
+- when any other program holds the port, `npm start` says so, as it does on Linux but without the number of the
+  process, and ends. Another port avoids it: `PORT=8080 npm start`. Port 5000 is no good example there: a Mac can hold
+  it itself.
 
 What it does on Linux is in [how npm start treats its port](../decisions/npm-start-port.md).
 
