@@ -6,6 +6,7 @@ import argparse
 import http.server
 import mimetypes
 import os
+import re
 import shutil
 import signal
 import socket
@@ -29,14 +30,17 @@ def current_version() -> str:
 
 def version_tuple(value: str) -> tuple[int, ...]:
     parts = []
-    for chunk in str(value).lstrip("vV").split("."):
-        digits = "".join(character for character in chunk if character.isdigit())
-        parts.append(int(digits) if digits else 0)
+    for chunk in re.split(r"[.+-]", re.sub(r"^[vV]", "", str(value))):
+        leading_digits = re.match(r"[0-9]+", chunk)
+        parts.append(int(leading_digits.group()) if leading_digits else 0)
     return tuple(parts)
 
 
 def newer_version(remote: str, local: str) -> bool:
-    return version_tuple(remote) > version_tuple(local)
+    a = version_tuple(remote)
+    b = version_tuple(local)
+    length = max(len(a), len(b))
+    return a + (0,) * (length - len(a)) > b + (0,) * (length - len(b))
 
 EXTRA_TYPES = {
     ".html": "text/html; charset=utf-8",
