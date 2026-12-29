@@ -35,8 +35,8 @@ often ships come, and whether the hints show. They exist only in that browser, o
   until the page closes.
 - **A saved value is not trusted.** The number of stars is brought into the range of the slider, and a broken list of
   nebulas starts a new collection.
-- Only saving is guarded in this way. If a browser refuses to let the page *read* the number of stars, the ships or
-  the hints, nothing catches the error.
+- **A browser may also refuse to let the page read what is saved**, and then even asking for `localStorage` is an error.
+  The app starts as on a first visit, and every setting still works until the page closes.
 
 # Hidden tabs
 

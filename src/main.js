@@ -43,10 +43,20 @@ const isTablet = !isSmallScreen &&
   navigator.maxTouchPoints > 1 &&
   window.matchMedia('(pointer: coarse)').matches;
 const isLite = isSmallScreen || isTablet;
+
+function readSaved(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    // The browser refuses to let the page read. Start as if nothing was saved.
+    return null;
+  }
+}
+
 const STAR_COUNT_KEY = 'nebula09-stars';
 const defaultStarCount = isLite ? 42000 : 95000;
 let starCount = Math.min(
-  Math.max(Math.round(Number(localStorage.getItem(STAR_COUNT_KEY)) || defaultStarCount), 10000),
+  Math.max(Math.round(Number(readSaved(STAR_COUNT_KEY)) || defaultStarCount), 10000),
   160000,
 );
 starCountEl.textContent = starCount.toLocaleString('en-US');
@@ -711,7 +721,7 @@ function setShipMode(index) {
   shipRangeLabel.textContent = mode.label;
 }
 
-const storedShips = localStorage.getItem(SHIPS_KEY);
+const storedShips = readSaved(SHIPS_KEY);
 setShipMode(storedShips === null ? 2 : Math.round(Number(storedShips)));
 shipRange.addEventListener('input', () => {
   shipRangeLabel.textContent = SHIP_MODES[Number(shipRange.value)]?.label ?? '';
@@ -731,7 +741,7 @@ function setHints(on) {
   hintsToggle.setAttribute('aria-pressed', String(on));
 }
 
-const storedHints = localStorage.getItem(HINTS_KEY);
+const storedHints = readSaved(HINTS_KEY);
 setHints(storedHints === null ? true : storedHints === '1');
 hintsToggle.addEventListener('click', () => {
   const on = hintsEl.style.display === 'none';

@@ -11,7 +11,8 @@ Three files change together: `index.html` has the control and its words, `src/ma
 ## If the page remembers the choice
 
 1. Give it a name that starts with `nebula09-`, beside the others (`git grep "'nebula09-"`).
-2. Save it inside a `try`. A browser can refuse to save, and the control must still work for this visit.
+2. Read it with `readSaved` in `src/main.js`, and save it inside a `try`. A browser can refuse both, and the control must
+   still work for this visit.
 3. Do not trust what comes back. An old or strange value must turn into a choice that the control has.
 4. **Clear progress**, in `src/main.js`, forgets it and puts the control back to its default.
 5. The sentence under that button, in `index.html`, says what it clears. `832758d` added two settings to what the
