@@ -1,12 +1,3 @@
-/**
- * Twenty-two secret nebula palettes.
- *
- * The first nine (numbers 1–8 and 10) are unlocked from the start by
- * tapping the logo. The other thirteen (numbers 11–23) are delivered by
- * the spaceships that fly past — click a ship to add its nebula to the
- * vault. Numbers leave 09 for the normal galaxy themes.
- * Each one is a complete theme: star colors, core, halo, rings and gas.
- */
 export const NEBULA_PRESETS = [
   {
     key: 'orion',

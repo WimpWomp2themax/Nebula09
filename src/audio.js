@@ -1,12 +1,3 @@
-/**
- * NEBULA 09 — procedural synth engine. No audio files, no dependencies.
- *
- * Every nebula selects a musical profile: its own tempo, chord progression,
- * drums, bass figure, arpeggio and lead voice. Pokes add pitched sparks and
- * open the filters; supernovas add an impact and a surge of energy. Reverb and
- * ping-pong delay are synthesized live with WebAudio too.
- */
-
 import { getMusicProfile } from './musicProfiles.js';
 
 const STEPS_PER_BAR = 16;
@@ -45,7 +36,6 @@ export class SpaceAudio {
     this.setTrack('nebula');
   }
 
-  /** Switch the score without needing an AudioContext (sound may still be off). */
   setTrack(key) {
     const changed = this.profileKey !== key;
     const profile = getMusicProfile(key);
@@ -63,7 +53,6 @@ export class SpaceAudio {
     }
 
     if (changed && this.enabled && this.ctx) {
-      // Start the new track cleanly on its first bar; old tails fade naturally.
       this.step = 0;
       this.nextStepTime = this.ctx.currentTime + 0.08;
       this.energy = Math.max(this.energy, 0.35);
@@ -73,7 +62,6 @@ export class SpaceAudio {
     return profile;
   }
 
-  /** A click becomes a note; core clicks get a brighter, saw-heavy zap. */
   poke({ pan = 0, height = 0.5, hue = 0.5, center = 0 } = {}) {
     if (!this.enabled || !this.ctx) return;
 
@@ -104,7 +92,6 @@ export class SpaceAudio {
     this.#duck(now);
   }
 
-  /** Catching a spaceship plays a quick rising "hello" chime. */
   shipFound() {
     if (!this.enabled || !this.ctx) return;
 
@@ -116,9 +103,6 @@ export class SpaceAudio {
   }
 
   async toggle() {
-    // iOS/iPadOS uses an "ambient" audio session by default, which the
-    // Ring/Silent switch mutes. A "playback" session keeps the synth
-    // audible (iOS 16.4+). Set it during the tap gesture.
     this.#requestPlaybackSession();
 
     if (!this.ctx) {
@@ -160,8 +144,6 @@ export class SpaceAudio {
     }
   }
 
-  // A one-sample silent source started inside the tap gesture unlocks
-  // audio on older iOS versions that ignore resume() alone.
   #unlock() {
     const ctx = this.ctx;
     if (!ctx) return;
@@ -192,11 +174,9 @@ export class SpaceAudio {
     lowCut.type = 'highpass';
     lowCut.frequency.value = 28;
 
-    // Pads, bass and arp breathe with the kick.
     this.duck = ctx.createGain();
     this.duck.gain.value = 1;
 
-    // Everything but the drums lands here.
     this.music = ctx.createGain();
     this.music.gain.value = 0.9;
     this.music.connect(this.duck);
@@ -207,7 +187,6 @@ export class SpaceAudio {
 
     this.noiseBuffer = this.#makeNoise();
 
-    // Reverb: a generated stereo impulse, no files.
     this.reverb = ctx.createConvolver();
     this.reverb.buffer = this.#makeImpulse(2.6, 2.4);
     const reverbWet = ctx.createGain();
@@ -219,7 +198,6 @@ export class SpaceAudio {
     this.reverbSend.gain.value = 1;
     this.reverbSend.connect(this.reverb);
 
-    // Ping-pong delay for the arp and lead.
     const delayTime = this.stepDuration * 3;
     const feedback = 0.34;
 
@@ -339,7 +317,6 @@ export class SpaceAudio {
     } else if (drums.hats.includes(s)) {
       this.#hat(time, s % 4 === 2 ? 0.5 : 0.22);
     } else if (this.energy > 0.35 && s % 2 === 0) {
-      // Pokes temporarily fill in the groove with extra fizz.
       this.#hat(time, this.energy * 0.18);
     }
 
@@ -408,7 +385,6 @@ export class SpaceAudio {
     oscillator.start(time);
     oscillator.stop(time + 0.36);
 
-    // A short click gives the kick some snap on small speakers.
     const click = ctx.createBufferSource();
     click.buffer = this.noiseBuffer;
     const clickFilter = ctx.createBiquadFilter();
@@ -640,7 +616,6 @@ export class SpaceAudio {
     gain.gain.setValueAtTime(0.07, time + duration * 0.7);
     gain.gain.linearRampToValueAtTime(0.0001, time + duration);
 
-    // Slow vibrato makes the lead feel sung rather than beeped.
     const lfo = ctx.createOscillator();
     const lfoGain = ctx.createGain();
     lfo.frequency.value = 5.2;
@@ -692,8 +667,6 @@ export class SpaceAudio {
     oscillator.start(time);
     oscillator.stop(time + 0.62);
 
-    // A second oscillator fades in toward the core: silky at the rim,
-    // unmistakably buzzy and bright at the center.
     const sawLevel = 0.16 * center ** 1.5;
     if (sawLevel > 0.001) {
       const saw = ctx.createOscillator();

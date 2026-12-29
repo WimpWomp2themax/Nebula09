@@ -80,7 +80,6 @@ const server = createServer(async (req, res) => {
     const target = info.isDirectory() ? join(filePath, 'index.html') : filePath;
     await sendFile(res, target, { headOnly });
   } catch {
-    // Single-page app fallback for unknown paths.
     try {
       await sendFile(res, join(root, 'index.html'), { headOnly });
     } catch {
@@ -90,7 +89,6 @@ const server = createServer(async (req, res) => {
   }
 });
 
-// PID of whatever listens on our port, or null. Linux `ss` only; without it we never kill.
 function portHolder() {
   try {
     const out = execSync(`ss -tlnpH 'sport = :${port}'`, { encoding: 'utf8' });
@@ -100,17 +98,19 @@ function portHolder() {
   }
 }
 
-// What holds the port: 'same' version, 'older' copy of us, or null (nothing / not ours).
 async function probeHolder() {
   try {
     const r = await fetch(`${base}/__nebula09`, { signal: AbortSignal.timeout(1500) });
     if (r.ok) return (await r.text()).trim() === version ? 'same' : 'older';
-  } catch {}
-  // Older copies predate the /__nebula09 endpoint; recognize them by our page marker.
+  } catch {
+    // Nothing on the port answers this address. Ask for the page next.
+  }
   try {
     const r = await fetch(`${base}/`, { signal: AbortSignal.timeout(1500) });
     if (r.ok && (await r.text()).includes('NEBULA 09')) return 'older';
-  } catch {}
+  } catch {
+    // Nothing on the port answers as NEBULA 09.
+  }
   return null;
 }
 

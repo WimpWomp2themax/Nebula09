@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-"""NEBULA 09 — local launcher for the installed app.
-
-Serves the built game from this directory and opens the default browser.
-Run `nebula09` plus `--lan` to make it reachable from other devices.
-"""
 
 from __future__ import annotations
 
@@ -22,8 +17,6 @@ from urllib.parse import unquote, urlparse
 APP_ROOT = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(APP_ROOT, "dist")
 
-# Stamped by desktop/build-deb.mjs. The placeholders are what you get when
-# running this file straight from a source checkout.
 VERSION = "__NEBULA_VERSION__"
 REPO = "__NEBULA_REPO__"
 
@@ -76,7 +69,7 @@ BANNER = r"""
 class Handler(http.server.BaseHTTPRequestHandler):
     server_version = f"NEBULA09/{current_version()}"
 
-    def log_message(self, fmt, *args):  # keep the terminal calm
+    def log_message(self, fmt, *args):
         if os.environ.get("NEBULA09_VERBOSE"):
             super().log_message(fmt, *args)
 
@@ -99,7 +92,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_error(403, "Forbidden")
             return
 
-        # Unknown client-side routes fall back to the game itself.
         if not os.path.isfile(target) and "." not in os.path.basename(pathname):
             target = os.path.join(DIST, "index.html")
 
@@ -163,7 +155,6 @@ def open_browser(url: str) -> None:
             except OSError:
                 continue
 
-    # Last resort: Python's own browser helper.
     try:
         import webbrowser
 
@@ -173,7 +164,6 @@ def open_browser(url: str) -> None:
 
 
 def check_for_updates() -> None:
-    """Ask GitHub for the latest release in the background. Silent when offline."""
     if not REPO or REPO.startswith("__") or os.environ.get("NEBULA09_NO_UPDATE_CHECK"):
         return
 

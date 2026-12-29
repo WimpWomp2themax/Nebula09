@@ -1,20 +1,9 @@
-/*
- * NEBULA 09 — Windows launcher.
- *
- * This is the entry point that gets bundled into NEBULA09.exe. It serves the
- * built game from memory (no loose files to lose) and opens the default
- * browser at the local address.
- *
- * Build with: npm run build:exe
- */
-
 const http = require('node:http');
 const https = require('node:https');
 const { spawn } = require('node:child_process');
 const { networkInterfaces } = require('node:os');
 const assets = require('./assets.cjs');
 
-// Written by build-exe.mjs so the executable knows what it is.
 let APP = { version: '0.0.0', repo: 'WimpWomp2themax/Nebula09' };
 try {
   APP = require('./version.cjs');
@@ -78,8 +67,6 @@ function isNewerVersion(remote, local) {
   return false;
 }
 
-// Quietly ask GitHub for the latest release. Offline or rate-limited runs
-// simply print nothing.
 function checkForUpdates() {
   if (!APP.repo || process.env.NEBULA09_NO_UPDATE_CHECK) return;
 
@@ -152,7 +139,6 @@ function start(port, attempt = 0) {
 
     let body = files.get(pathname);
 
-    // The audio upload page and other client routes fall back to the game.
     if (!body && !pathname.includes('.')) body = index;
 
     if (!body) {
@@ -219,7 +205,6 @@ function start(port, attempt = 0) {
 
     try {
       const child = spawn(opener[0], opener[1], { detached: true, stdio: 'ignore' });
-      // Some systems have no default-browser helper; the URL above still works.
       child.on('error', () => {});
       child.unref();
     } catch {

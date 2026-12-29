@@ -39,16 +39,12 @@ const homeButton = document.querySelector('#home-button');
 const vaultButton = document.querySelector('#vault-button');
 
 const isSmallScreen = window.matchMedia('(max-width: 720px)').matches;
-// iPads (and other tablets) report a desktop-sized viewport and, on iPadOS,
-// a desktop user agent, but only have a phone-class GPU. Touch + coarse
-// pointer identifies them; desktop touchscreens keep a fine mouse pointer.
 const isTablet = !isSmallScreen &&
   navigator.maxTouchPoints > 1 &&
   window.matchMedia('(pointer: coarse)').matches;
 const isLite = isSmallScreen || isTablet;
 const STAR_COUNT_KEY = 'nebula09-stars';
 const defaultStarCount = isLite ? 42000 : 95000;
-// Stored values are untrusted — clamp into the slider's range.
 let starCount = Math.min(
   Math.max(Math.round(Number(localStorage.getItem(STAR_COUNT_KEY)) || defaultStarCount), 10000),
   160000,
@@ -158,7 +154,6 @@ let galaxy = createGalaxy({
 });
 scene.add(galaxy.group);
 
-// Changing the star count swaps the whole galaxy out for a fresh one.
 function disposeGalaxy(old) {
   old.group.traverse((obj) => {
     obj.geometry?.dispose();
@@ -179,8 +174,6 @@ function buildGalaxy(count) {
 }
 
 // --- Visitor ships --------------------------------------------------------
-// Hail Mary-style ships cruise past every so often. Click one and it
-// delivers a brand-new nebula to the vault.
 let shipHintShown = false;
 const shipFleet = createShipFleet(scene, {
   maxShips: isLite ? 1 : 2,
@@ -191,8 +184,6 @@ const shipFleet = createShipFleet(scene, {
   },
 });
 
-// Dev-only helpers for the automated browser tests; production builds
-// replace import.meta.env.DEV with false and drop this block.
 if (import.meta.env.DEV) {
   window.__nebulaShips = {
     spawnNow: () => {
@@ -227,7 +218,6 @@ function makeCometTexture() {
   gradient.addColorStop(1, 'rgba(255, 255, 255, 1)');
   ctx.fillStyle = gradient;
 
-  // A tapered streak, brightest at the head.
   ctx.beginPath();
   ctx.moveTo(0, height / 2);
   ctx.quadraticCurveTo(width * 0.55, height * 0.18, width, height * 0.32);
@@ -289,7 +279,6 @@ function spawnComet() {
     Math.sin(angle) * radius,
   );
 
-  // Fly roughly tangent to the galaxy, drifting slightly inward.
   comet.velocity
     .set(-Math.sin(angle), 0, Math.cos(angle))
     .multiplyScalar(Math.random() < 0.5 ? 1 : -1)
@@ -486,7 +475,6 @@ function applyTheme(key, { announce = true, immediate = false } = {}) {
   root.style.setProperty('--bg', theme.bg);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.bg);
 
-  // The dock always shows the four looks of the current galaxy.
   const variantLabels = ['Home', 'Lava', 'Ice', 'Acid'];
   themeButtons.forEach((button, index) => {
     const entry = getGalaxyThemes(galaxyKey)[index];
@@ -521,7 +509,6 @@ themeButtons.forEach((button) => {
 });
 
 // --- Secret Nebula Vault --------------------------------------------------
-// Seven taps on the logo unlock nine hidden nebulas.
 const VAULT_TAPS = 7;
 const VAULT_RESET_MS = 1400;
 let vaultTaps = 0;
@@ -529,8 +516,6 @@ let vaultTapTimer = 0;
 let vaultOpen = false;
 let vaultOpenedAt = 0;
 
-// Taps that opened the vault keep landing on the backdrop for a moment.
-// Ignore those so a fast tapper doesn't close the menu they just opened.
 const VAULT_CLOSE_GRACE_MS = 900;
 
 function makeVaultCard(preset, index) {
@@ -562,8 +547,6 @@ function makeVaultCard(preset, index) {
   return card;
 }
 
-// The vault holds 20 nebulae: nine from the start, plus eleven delivered
-// by the spaceships that fly past. Unlocks are remembered in localStorage.
 const VAULT_UNLOCKS_KEY = 'nebula09-unlocks';
 const defaultPresets = NEBULA_PRESETS.filter((preset) => !preset.viaShip);
 const shipPresets = NEBULA_PRESETS.filter((preset) => preset.viaShip);
@@ -611,7 +594,6 @@ defaultPresets.forEach((preset, index) => {
   vaultGrid.appendChild(makeVaultCard(preset, index));
 });
 
-// Put the ship nebulae back in number order (11, 12, 13, …).
 shipPresets
   .filter((preset) => unlockedShipKeys.has(preset.key))
   .forEach((preset, index) => {
@@ -620,8 +602,6 @@ shipPresets
 
 updateVaultCount();
 
-// The vault button appears once the vault has been found — either by the
-// seven logo taps or by catching a ship (unlocks persist across visits).
 if (unlockedShipKeys.size > 0) vaultButton.hidden = false;
 
 vaultButton?.addEventListener('click', openVault);
@@ -692,7 +672,6 @@ settingsPanel.addEventListener('click', (event) => {
   }
 });
 
-// The label updates live while dragging; the galaxy rebuilds on release.
 starRange.value = String(starCount);
 starRangeCount.textContent = starCount.toLocaleString('en-US');
 starRange.addEventListener('input', () => {
@@ -772,7 +751,6 @@ let clearTimer = 0;
 
 clearButton?.addEventListener('click', () => {
   if (!clearArmed) {
-    // Two taps: the first just arms the button, so a stray click can't wipe saves.
     clearArmed = true;
     clearLabel.textContent = 'Tap again to confirm';
     clearTimer = window.setTimeout(() => {
@@ -930,7 +908,6 @@ function poke(clientX, clientY) {
   );
   raycaster.setFromCamera(pointer, camera);
 
-  // A click on a flying ship adds a nebula instead of poking the galaxy.
   const shipHits = raycaster.intersectObjects(shipFleet.hitTargets, false);
   if (shipHits.length > 0) {
     catchShip(shipHits[0].object.userData.shipRef);
@@ -970,7 +947,6 @@ function catchShip(ship) {
 }
 
 // --- Ship sparkles --------------------------------------------------------
-// A little firework where the ship was caught.
 const burstTexture = makeStarTexture();
 const burstSparks = [];
 
@@ -1194,7 +1170,6 @@ function onResize() {
 
 window.addEventListener('resize', onResize);
 
-// Avoid a huge time jump when the tab wakes up.
 document.addEventListener('visibilitychange', () => {
   lastTime = performance.now();
 });
