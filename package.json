@@ -12,7 +12,10 @@
     "preview": "vite preview --host",
     "build:exe": "node desktop/build-exe.mjs",
     "build:deb": "node desktop/build-deb.mjs",
-    "deploy": "npm run build && gh-pages -d dist -b gh-pages"
+    "deploy": "npm run build && gh-pages -d dist -b gh-pages",
+    "check": "node tools/check.mjs",
+    "test": "node --test",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@fontsource/orbitron": "^5.3.0",
@@ -20,9 +23,12 @@
     "three": "^0.186.1"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@yao-pkg/pkg": "^6.26.3",
+    "eslint": "^10.17.0",
     "gh-pages": "^6.3.0",
+    "globals": "^17.15.1",
     "resedit": "^3.1.1",
-    "vite": "^8.3.5"
+    "vite": "^8.3.7"
   }
 }

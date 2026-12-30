@@ -1,12 +1,3 @@
-/*
- * Builds release/nebula09_<version>_all.deb — a Debian/Ubuntu package.
- *
- *   npm run build:deb
- *
- * The package installs the built game under /opt/nebula09, adds a
- * `nebula09` command, and registers a desktop entry with the galaxy icon.
- */
-
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -63,13 +54,11 @@ if (!fs.existsSync(path.join(dist, 'index.html'))) {
 
 console.log('\nBuilding NEBULA 09 for Debian/Ubuntu…\n');
 
-// Fresh icon (also needed by the Windows build).
 run(process.execPath, [path.join(here, 'make-icon.cjs')]);
 
 fs.rmSync(stage, { recursive: true, force: true });
 fs.mkdirSync(path.join(release), { recursive: true });
 
-// The game itself.
 copyTree(dist, path.join(stage, 'opt', packageName, 'dist'));
 write(
   path.join(stage, 'opt', packageName, 'launch.py'),
@@ -80,14 +69,12 @@ write(
   0o755,
 );
 
-// `nebula09` command.
 write(
   path.join(stage, 'usr', 'bin', packageName),
   '#!/bin/sh\nexec python3 /opt/nebula09/launch.py "$@"\n',
   0o755,
 );
 
-// Desktop entry.
 write(
   path.join(stage, 'usr', 'share', 'applications', `${packageName}.desktop`),
   `[Desktop Entry]
@@ -104,7 +91,6 @@ StartupNotify=true
 `,
 );
 
-// Icon.
 const iconSource = path.join(here, 'nebula.png');
 if (!fs.existsSync(iconSource)) {
   console.error('desktop/nebula.png is missing.');
@@ -115,7 +101,6 @@ write(
   fs.readFileSync(iconSource),
 );
 
-// Package metadata.
 const size = installedSize(stage);
 write(
   path.join(stage, 'DEBIAN', 'control'),

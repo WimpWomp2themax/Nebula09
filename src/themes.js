@@ -1,9 +1,3 @@
-/**
- * Each theme is a palette for the galaxy plus the colors used by the
- * surrounding glow, rings, nebula clouds and the UI accent.
- *
- * `stops` are ordered from the galactic core (0) to the outer rim (1).
- */
 export const THEMES = {
   nebula: {
     label: 'Home',
@@ -58,9 +52,6 @@ export function themeIndex(key) {
 }
 
 // --- Variants --------------------------------------------------------------
-// The main galaxy has four themes (Home/Sunny/Frosty/Zesty). Every nebula
-// preset gets the same treatment: itself plus three derived palettes, so
-// the dock chips always offer four looks for whatever galaxy is active.
 
 import { NEBULA_PRESETS } from './nebulaPresets.js';
 
@@ -105,7 +96,6 @@ function shiftHue(hex, deg, satMul) {
   return hslToHex((h + deg / 360 + 1) % 1, Math.min(1, s * satMul), l);
 }
 
-// Matches the main galaxy's Sunny / Frosty / Zesty vibes.
 const PALETTE_VARIANTS = {
   1: { label: 'Lava', hue: 35, sat: 1.1, bloom: 1.06 },
   2: { label: 'Ice', hue: 180, sat: 0.85, bloom: 0.88 },
@@ -131,7 +121,6 @@ function deriveTheme(base, kind) {
 
 const variantCache = new Map();
 
-/** The four dock looks for a galaxy: the base themes, or a preset + derivatives. */
 export function getGalaxyThemes(galaxyKey) {
   if (galaxyKey === 'nebula') {
     return THEME_KEYS.map((key) => ({ key, theme: THEMES[key] }));
@@ -150,7 +139,6 @@ export function getGalaxyThemes(galaxyKey) {
   return variantCache.get(galaxyKey);
 }
 
-/** Resolve any dock key — base theme, preset key, or `preset#variant`. */
 export function resolveTheme(key) {
   if (key?.includes('#')) {
     const [galaxyKey, kind] = key.split('#');

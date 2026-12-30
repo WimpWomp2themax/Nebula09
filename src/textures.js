@@ -12,7 +12,6 @@ function mulberry32(seed) {
 
 const nebulaTextureCache = new Map();
 
-/** Soft radial glow, used by the galactic core and distant galaxies. */
 let glowTextureCache = null;
 
 export function makeGlowTexture() {
@@ -38,7 +37,6 @@ export function makeGlowTexture() {
   return texture;
 }
 
-/** A tiny round dot for particle sprites. */
 let dotTextureCache = null;
 
 export function makeDotTexture() {
@@ -63,11 +61,6 @@ export function makeDotTexture() {
   return texture;
 }
 
-/**
- * A procedural wispy nebula cloud. Several seeded variants are made at
- * startup, so the scene has layered, irregular clouds instead of
- * perfect radial-gradient circles.
- */
 export function makeNebulaTexture(seed = 1) {
   if (nebulaTextureCache.has(seed)) return nebulaTextureCache.get(seed);
 
@@ -83,7 +76,6 @@ export function makeNebulaTexture(seed = 1) {
   ctx.filter = 'blur(16px)';
   ctx.globalCompositeOperation = 'lighter';
 
-  // Soft body made of overlapping puffs.
   for (let i = 0; i < 30; i++) {
     const angle = random() * Math.PI * 2;
     const distance = Math.pow(random(), 0.72) * size * 0.29;
@@ -101,7 +93,6 @@ export function makeNebulaTexture(seed = 1) {
     ctx.fill();
   }
 
-  // Long, thin filaments.
   for (let i = 0; i < 18; i++) {
     ctx.save();
     ctx.translate(
@@ -121,7 +112,6 @@ export function makeNebulaTexture(seed = 1) {
     ctx.restore();
   }
 
-  // A few brighter knots, like newborn stars inside the cloud.
   for (let i = 0; i < 7; i++) {
     const angle = random() * Math.PI * 2;
     const distance = Math.pow(random(), 0.6) * size * 0.24;
@@ -147,11 +137,6 @@ export function makeNebulaTexture(seed = 1) {
 
 const ringTextureCache = new Map();
 
-/**
- * A planetary-nebula style ring: a wobbly, puffy shell of gas around a
- * tiny central star, with a hollow middle so it reads as a ring rather
- * than another blob.
- */
 export function makeRingNebulaTexture(seed = 1) {
   if (ringTextureCache.has(seed)) return ringTextureCache.get(seed);
 
@@ -167,7 +152,6 @@ export function makeRingNebulaTexture(seed = 1) {
   ctx.filter = 'blur(12px)';
   ctx.globalCompositeOperation = 'lighter';
 
-  // A continuous base shell keeps the ring smooth; the puffs add structure.
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.13)';
   ctx.lineWidth = size * 0.06;
   ctx.beginPath();
@@ -193,7 +177,6 @@ export function makeRingNebulaTexture(seed = 1) {
     ctx.fill();
   }
 
-  // A hotter inner rim.
   for (let i = 0; i < 110; i++) {
     const angle = random() * Math.PI * 2;
     const radius = size * (0.245 + random() * 0.035);
@@ -209,7 +192,6 @@ export function makeRingNebulaTexture(seed = 1) {
     ctx.fill();
   }
 
-  // Faint gas trapped inside the shell.
   const inner = ctx.createRadialGradient(center, center, 0, center, center, size * 0.26);
   inner.addColorStop(0, 'rgba(255, 255, 255, 0.05)');
   inner.addColorStop(0.6, 'rgba(255, 255, 255, 0.035)');
@@ -217,7 +199,6 @@ export function makeRingNebulaTexture(seed = 1) {
   ctx.fillStyle = inner;
   ctx.fillRect(0, 0, size, size);
 
-  // The leftover white-dwarf star at the middle.
   const core = ctx.createRadialGradient(center, center, 0, center, center, size * 0.022);
   core.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
   core.addColorStop(0.35, 'rgba(255, 255, 255, 0.45)');

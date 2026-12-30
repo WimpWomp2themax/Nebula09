@@ -142,10 +142,6 @@ const NEBULA_FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
-/**
- * Builds the particle galaxy, its glowing core, accretion rings and
- * nebula haze. Everything is procedural — no image assets.
- */
 export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }) {
   const group = new THREE.Group();
   group.rotation.z = 0.13;
@@ -166,7 +162,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
     let r;
 
     if (i < coreCount) {
-      // Dense, slightly flattened galactic bulge.
       r = Math.pow(Math.random(), 1.65) * 8.5;
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
@@ -175,7 +170,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
       y = Math.cos(phi) * r * 0.42;
       r = Math.sqrt(x * x + y * y + z * z);
     } else {
-      // Spiral arms with soft scatter.
       const t = Math.sqrt(Math.random());
       r = t * radius;
       const arm = ((i % branches) / branches) * Math.PI * 2;
@@ -186,7 +180,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
       y = (Math.random() - 0.5) * (1.4 + (1 - t) * 2.2);
     }
 
-    // A handful of outlying halo stars.
     if (i > coreCount && Math.random() < 0.045) {
       const haloR = radius * (0.55 + Math.random() * 0.85);
       const theta = Math.random() * Math.PI * 2;
@@ -220,7 +213,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
       const i0 = Math.min(Math.floor(s), stopCount - 2);
       const f = s - i0;
       tmp.copy(stops[i0]).lerp(stops[i0 + 1], f);
-      // Add a touch of brightness variance.
       const v = 0.82 + randoms[i] * 0.36;
       const r = tmp.r * v;
       const g = tmp.g * v;
@@ -340,9 +332,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
   group.add(ring2);
 
   // --- Nebula haze --------------------------------------------------------
-  // Five seeded cloud textures and four depth layers create a much richer
-  // sky: showpiece clouds in the disc, a halo around it, and far-off banks.
-  // Phones get fewer (but still plenty) of the big clouds.
   const isMobile = count < 60000;
   const nebulaTextures = [
     makeNebulaTexture(11),
@@ -354,7 +343,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
 
   const clouds = [];
   const cloudZones = [
-    // The big, obvious nebulas you see first: large, colorful, close in.
     {
       count: isMobile ? 3 : 5,
       rMin: 9,
@@ -423,7 +411,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
   }
 
   // --- Ring nebulae -------------------------------------------------------
-  // Planetary-nebula style shells: hollow rings with a tiny white-dwarf star.
   const ringTextures = [makeRingNebulaTexture(101), makeRingNebulaTexture(137)];
   const ringNebulae = [];
   const ringSpots = [
@@ -464,8 +451,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
   });
 
   // --- Dark dust lanes ----------------------------------------------------
-  // Near-black, normal-blended clouds that dim whatever sits behind them,
-  // giving the disc a mottled, real-galaxy texture.
   const dustLanes = [];
 
   for (let i = 0; i < 8; i++) {
@@ -502,7 +487,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
   }
 
   // --- Star-forming knots -------------------------------------------------
-  // Small, hot pockets of gas where new stars are being born.
   const knots = [];
 
   for (let i = 0; i < 11; i++) {
@@ -543,7 +527,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
   }
 
   // --- Gas pillars --------------------------------------------------------
-  // Tall, thin columns of gas standing out of the disc plane.
   const pillars = [];
 
   for (let i = 0; i < 4; i++) {
@@ -581,7 +564,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
     });
   }
 
-  // Every sprite whose color should follow the active theme.
   const tintedSprites = [
     ...clouds.map((cloud) => ({ material: cloud.material, paletteIndex: cloud.paletteIndex })),
     ...ringNebulae.map((ring) => ({ material: ring.material, paletteIndex: ring.paletteIndex })),
@@ -590,9 +572,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
   ];
 
   // --- Interactive nebulae ------------------------------------------------
-  // Every cloud keeps a home position plus a little energy value. Poking the
-  // galaxy (or a supernova) pushes nearby gas out, brightens it, and sets it
-  // spinning before it settles back.
   const nebulaItems = [
     ...clouds,
     ...ringNebulae,
@@ -617,9 +596,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
   }
 
   // --- Nebula motes -------------------------------------------------------
-  // The soft sprites provide the haze; these points are the individual
-  // specks of gas inside it. They ride the same gravity wave as the stars,
-  // so a poke ripples through a cloud instead of sliding the whole sprite.
   const moteCount = Math.round(count * 0.1);
   const motePositions = new Float32Array(moteCount * 3);
   const moteColors = new Float32Array(moteCount * 3);
@@ -640,8 +616,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
     let z;
 
     if (roll < 0.72) {
-      // Soft cloud: fill a flattened ellipsoid. Give the big showpiece
-      // nebulas a little extra share so they sparkle as much as they glow.
       const pool =
         mainClouds.length > 0 && Math.random() < 0.38 ? mainClouds : clouds;
       parent = pool[Math.floor(Math.random() * pool.length)];
@@ -653,7 +627,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
       y = parent.baseY + (Math.random() - 0.5) * spread * 0.55;
       z = parent.baseZ + Math.sin(angle) * radius;
     } else if (roll < 0.86) {
-      // Ring nebula: sparkle along the shell, not the hollow middle.
       parent = ringNebulae[Math.floor(Math.random() * ringNebulae.length)];
       const angle = Math.random() * Math.PI * 2;
       const radius = parent.scale * (0.23 + Math.random() * 0.13);
@@ -661,7 +634,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
       y = parent.baseY + (Math.random() - 0.5) * parent.scale * 0.07;
       z = parent.baseZ + Math.sin(angle) * radius;
     } else {
-      // Gas pillar: a tall, thin column.
       parent = pillars[Math.floor(Math.random() * pillars.length)];
       x = parent.baseX + (Math.random() - 0.5) * parent.sx * 0.7;
       y = parent.baseY + (Math.random() - 0.5) * parent.sy * 0.8;
@@ -791,7 +763,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
     }
   }
 
-  // Start with the supplied theme, fully applied.
   applyPalette(theme.stops, true);
 
   let shockAge = 999;
@@ -806,7 +777,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
     }
     uniforms.uShockAge.value = shockAge;
 
-    // Ease the palette toward the active theme.
     if (paletteTransition < 1) {
       paletteTransition = Math.min(1, paletteTransition + dt / 0.9);
       const blend = 1 - Math.exp(-dt * 6);
@@ -842,8 +812,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
     clouds.forEach((cloud) => {
       const kick = decayKick(cloud, dt);
 
-      // Let each cloud drift and slowly turn like real gas, with a push
-      // away from the last poke and a bigger shove during a supernova.
       cloud.sprite.position.x =
         cloud.baseX + cloud.dirX * kick * 0.8 + cloud.homeX * explode * 4;
       cloud.sprite.position.z =
@@ -981,10 +949,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
     group.rotation.y = time * 0.022;
   }
 
-  /**
-   * Returns the color of the nebula a click landed in, in world space.
-   * The galactic core is white so pokes at the middle stay clean.
-   */
   const coreWhite = new THREE.Color('#ffffff');
 
   function nebulaColorAt(worldPoint) {
@@ -993,8 +957,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
 
     if (Math.hypot(local.x, local.z) < 6.5) return coreWhite.clone();
 
-    // Donut nebulae are showpieces: a click inside the shell always takes
-    // their own color, even when a fainter cloud drifts across them.
     let ringBest = null;
     let ringBestDistance = Infinity;
     for (const ring of ringNebulae) {
@@ -1019,8 +981,6 @@ export function createGalaxy({ count = 95000, radius = 26, branches = 5, theme }
       const dz = item.sprite.position.z - local.z;
       const distance = Math.hypot(dx, dz);
       const radius = Math.max(item.sprite.scale.x, item.sprite.scale.y) * 0.5;
-      // Judge by how much of the click lands in the cloud's glow, so a big
-      // nearby nebula beats a small far one rather than losing on center distance.
       const score = Math.max(0, distance - radius);
 
       if (score < bestScore) {

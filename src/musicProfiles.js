@@ -1,11 +1,3 @@
-/**
- * A small procedural soundtrack for every galaxy palette.
- *
- * Roots are MIDI notes. Progressions are [semitones from the root, quality];
- * keeping the chords as note data lets one synth engine play genuinely
- * different tracks without shipping any audio files.
- */
-
 const DRUMS = {
   four: {
     kicks: [0, 4, 8, 12],
@@ -67,8 +59,6 @@ const ARP_SHAPES = {
   zig: [0, 3, 1, 2, 0, 3, 2, 1, 3, 0, 2, 1, 3, 0, 1, 2],
 };
 
-// Four bars, played in the second half of each eight-bar loop.
-// `tone` selects a note from the current chord; `octave` adds another octave.
 const MOTIFS = {
   sing: [
     [
@@ -300,7 +290,6 @@ export const MUSIC_PROFILES = {
     arpEvery: 2, brightness: 0.85,
     waves: { bass: 'triangle', arp: 'sine', shimmer: 'sine', pad: 'triangle', lead: 'sine' },
   }),
-  // Ship-delivered nebulae (vault numbers 11–23).
   bubble: defineProfile({
     title: 'Bubble Pop', bpm: 118, root: 57,
     progression: [[0, 'M'], [-5, 'M'], [3, 'm'], [8, 'M']],
@@ -383,8 +372,6 @@ export const MUSIC_PROFILES = {
   }),
 };
 
-// Sunny/Frosty/Zesty-style remixes, so every nebula gets four tracks just
-// like the main galaxy. Same recipe for every base profile.
 const TRACK_VARIANTS = {
   1: {
     title: 'Lava',
@@ -406,8 +393,6 @@ const TRACK_VARIANTS = {
 
 const builtProfiles = new Map();
 
-// Build a remix from an already-resolved profile; defineProfile() must only
-// ever run once per profile or its name lookups (drums, motifs…) are lost.
 function deriveProfile(defined, spec) {
   return {
     ...defined,

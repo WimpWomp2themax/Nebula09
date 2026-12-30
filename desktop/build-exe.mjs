@@ -1,12 +1,3 @@
-/*
- * Builds release/NEBULA09.exe — a self-contained Windows app.
- *
- *   npm run build:exe
- *
- * The script compiles the web bundle, embeds every file into the launcher,
- * packages it with Node, and stamps the galaxy icon onto the executable.
- */
-
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';

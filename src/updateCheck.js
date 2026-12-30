@@ -1,9 +1,3 @@
-/**
- * Update check: asks GitHub for the latest release and reports it only when
- * it is newer than the build that is running. Safe to call offline — every
- * failure is treated as "no update".
- */
-
 const VERSION = __APP_VERSION__;
 const REPO = __APP_REPO__;
 const API_URL = `https://api.github.com/repos/${REPO}/releases/latest`;

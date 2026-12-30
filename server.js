@@ -11,6 +11,7 @@ const port = Number(process.env.PORT) || 4173;
 const host = process.env.HOST || '0.0.0.0';
 const version = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 const base = `http://127.0.0.1:${port}`;
+const VERSION_NUMBER = /^\d+\.\d+\.\d+([-+][\w.+-]+)?$/;
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -80,7 +81,6 @@ const server = createServer(async (req, res) => {
     const target = info.isDirectory() ? join(filePath, 'index.html') : filePath;
     await sendFile(res, target, { headOnly });
   } catch {
-    // Single-page app fallback for unknown paths.
     try {
       await sendFile(res, join(root, 'index.html'), { headOnly });
     } catch {
@@ -90,28 +90,37 @@ const server = createServer(async (req, res) => {
   }
 });
 
-// PID of whatever listens on our port, or null. Linux `ss` only; without it we never kill.
 function portHolder() {
   try {
-    const out = execSync(`ss -tlnpH 'sport = :${port}'`, { encoding: 'utf8' });
+    const out = execSync(`ss -tlnpH 'sport = :${port}'`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
     return Number(out.match(/pid=(\d+)/)?.[1]) || null;
   } catch {
     return null;
   }
 }
 
-// What holds the port: 'same' version, 'older' copy of us, or null (nothing / not ours).
 async function probeHolder() {
   try {
     const r = await fetch(`${base}/__nebula09`, { signal: AbortSignal.timeout(1500) });
-    if (r.ok) return (await r.text()).trim() === version ? 'same' : 'older';
-  } catch {}
-  // Older copies predate the /__nebula09 endpoint; recognize them by our page marker.
+    const answer = r.ok ? (await r.text()).trim() : '';
+    if (answer === version) return 'same';
+    if (VERSION_NUMBER.test(answer)) return 'older';
+  } catch {
+    // Nothing on the port answers this address. Ask for the page next.
+  }
   try {
     const r = await fetch(`${base}/`, { signal: AbortSignal.timeout(1500) });
     if (r.ok && (await r.text()).includes('NEBULA 09')) return 'older';
-  } catch {}
+  } catch {
+    // Nothing on the port answers as NEBULA 09.
+  }
   return null;
+}
+
+function stopBecausePortIsTaken(pid) {
+  const program = pid ? `another program (pid ${pid})` : 'another program';
+  console.error(`\n  Port ${port} is already in use by ${program}.\n  Stop it or set PORT, e.g. PORT=8080 npm start.\n`);
+  process.exit(1);
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -139,10 +148,12 @@ if (holder === 'older') {
   }
 }
 
-if (holder !== 'older' && portHolder()) {
-  console.error(`\n  Port ${port} is already in use by another program (pid ${portHolder()}).\n  Stop it or set PORT, e.g. PORT=5000 npm start.\n`);
-  process.exit(1);
-}
+if (holder !== 'older' && portHolder()) stopBecausePortIsTaken(portHolder());
+
+server.on('error', (error) => {
+  if (error.code !== 'EADDRINUSE') throw error;
+  stopBecausePortIsTaken();
+});
 
 server.listen(port, host, () => {
   console.log(`\n  NEBULA 09 is live:\n`);

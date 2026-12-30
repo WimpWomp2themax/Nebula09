@@ -1,8 +1,3 @@
-/*
- * Draws a 256x256 galaxy icon and packs it into desktop/nebula.ico.
- * Pure Node — no native image libraries. Run via build-exe.mjs.
- */
-
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
@@ -39,8 +34,8 @@ function encodePng(rgba, width, height) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // RGBA
+  ihdr[8] = 8;
+  ihdr[9] = 6;
   const raw = Buffer.alloc((width * 4 + 1) * height);
   for (let y = 0; y < height; y++) {
     raw[y * (width * 4 + 1)] = 0;
@@ -77,7 +72,6 @@ for (let y = 0; y < SIZE; y++) {
     const r = Math.hypot(nx, ny);
     const theta = Math.atan2(ny, nx);
 
-    // Rounded-square mask so the icon sits nicely on any background.
     const edge = 0.92;
     const square =
       smooth(edge + 0.06, edge - 0.02, Math.abs(nx)) *
@@ -87,13 +81,11 @@ for (let y = 0; y < SIZE; y++) {
     let green = 3;
     let blue = 14;
 
-    // Soft outer haze.
     const haze = Math.exp(-r * 2.6) * 0.55;
     red += 42 * haze;
     green += 16 * haze;
     blue += 68 * haze;
 
-    // Two trailing spiral arms.
     for (let arm = 0; arm < armCount; arm++) {
       const phase = theta - arm * (TAU / armCount) + Math.log(Math.max(r, 0.05)) * armTwist;
       const wobble = Math.sin(phase * 2 + r * 9) * 0.22;
@@ -102,20 +94,17 @@ for (let y = 0; y < SIZE; y++) {
       const radial = smooth(0.06, 0.24, r) * (1 - smooth(0.42, 0.78, r));
       const amount = armGlow * radial;
 
-      // Inner arms glow pink, outer arms fade to cyan-violet.
       const cool = smooth(0.16, 0.62, r);
       red += amount * (255 - cool * 175);
       green += amount * (58 + cool * 145);
       blue += amount * (172 + cool * 75);
     }
 
-    // Hot pink core.
     const core = Math.exp(-Math.pow(r * 6.2, 1.5));
     red += 255 * core;
     green += 210 * core;
     blue += 235 * core;
 
-    // A scatter of stars.
     const starSeed = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
     const star = starSeed - Math.floor(starSeed);
     if (star > 0.997 && r < 0.95) {
@@ -136,19 +125,18 @@ for (let y = 0; y < SIZE; y++) {
 
 const png = encodePng(pixels, SIZE, SIZE);
 
-// ICO container with a single PNG-compressed 256x256 image.
 const header = Buffer.alloc(6);
-header.writeUInt16LE(0, 0); // reserved
-header.writeUInt16LE(1, 2); // icon
-header.writeUInt16LE(1, 4); // one image
+header.writeUInt16LE(0, 0);
+header.writeUInt16LE(1, 2);
+header.writeUInt16LE(1, 4);
 
 const entry = Buffer.alloc(16);
-entry[0] = 0; // width 256
-entry[1] = 0; // height 256
-entry[2] = 0; // palette
-entry[3] = 0; // reserved
-entry.writeUInt16LE(1, 4); // color planes
-entry.writeUInt16LE(32, 6); // bits per pixel
+entry[0] = 0;
+entry[1] = 0;
+entry[2] = 0;
+entry[3] = 0;
+entry.writeUInt16LE(1, 4);
+entry.writeUInt16LE(32, 6);
 entry.writeUInt32LE(png.length, 8);
 entry.writeUInt32LE(header.length + entry.length, 12);
 

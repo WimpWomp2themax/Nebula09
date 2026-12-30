@@ -1,10 +1,3 @@
-/**
- * Visitor ships that cruise past the galaxy — a friendly nod to the Hail
- * Mary: a long white hull with a spin ring, radiator fins and a glowing
- * drive. Click one as it flies by and it delivers a brand-new nebula to
- * the Nebula Vault.
- */
-
 import * as THREE from 'three';
 import { makeGlowTexture } from './textures.js';
 
@@ -12,9 +5,6 @@ export function createShipFleet(scene, { maxShips = 2, onSpawn } = {}) {
   const fleet = new THREE.Group();
   scene.add(fleet);
 
-  // Soft lighting so the hulls read as solid metal against the stars.
-  // The galaxy and the gas clouds are unlit shaders and sprites, so this
-  // light only touches the ships.
   const sun = new THREE.DirectionalLight(0xfff4e0, 2.6);
   sun.position.set(30, 46, 18);
   scene.add(sun);
@@ -34,7 +24,6 @@ export function createShipFleet(scene, { maxShips = 2, onSpawn } = {}) {
     color: 0x7fe8ff,
     emissive: 0x2e8fb0,
   });
-  // Invisible but raycastable — a generous click target around the ship.
   const hitMaterial = new THREE.MeshBasicMaterial({
     transparent: true,
     opacity: 0,
@@ -68,7 +57,6 @@ export function createShipFleet(scene, { maxShips = 2, onSpawn } = {}) {
     collar.position.z = 2.3;
     group.add(collar);
 
-    // The spin ring, with little pods so you can see it turning.
     const ring = new THREE.Group();
     const hoop = new THREE.Mesh(geometries.ring, darkMaterial);
     ring.add(hoop);
@@ -81,7 +69,6 @@ export function createShipFleet(scene, { maxShips = 2, onSpawn } = {}) {
     ring.position.z = 0.5;
     group.add(ring);
 
-    // Radiator fins near the tail, like flat panels off the hull.
     for (let i = 0; i < 3; i++) {
       const angle = (i / 3) * Math.PI * 2 + 0.5;
       const fin = new THREE.Mesh(geometries.fin, darkMaterial);
@@ -152,7 +139,6 @@ export function createShipFleet(scene, { maxShips = 2, onSpawn } = {}) {
   }
 
   let nextSpawnAt = 5.5;
-  // 0 disables new spawns; otherwise a multiplier on the gap between ships.
   let spawnEvery = 1;
   const lookTarget = new THREE.Vector3();
 
@@ -172,8 +158,6 @@ export function createShipFleet(scene, { maxShips = 2, onSpawn } = {}) {
       Math.sin(angle) * radius,
     );
 
-    // Fly roughly tangent to the galaxy with a slight inward drift, so
-    // every pass crosses the disc where you can see it.
     ship.velocity
       .set(-Math.sin(angle), 0, Math.cos(angle))
       .multiplyScalar(Math.random() < 0.5 ? 1 : -1)
@@ -193,7 +177,6 @@ export function createShipFleet(scene, { maxShips = 2, onSpawn } = {}) {
     onSpawn?.();
   }
 
-  /** Send a caught ship zooming off-screen. */
   function boost(ship) {
     if (!ship?.active || ship.boosting) return;
     ship.boosting = true;
@@ -224,12 +207,10 @@ export function createShipFleet(scene, { maxShips = 2, onSpawn } = {}) {
 
       lookTarget.copy(ship.group.position).add(ship.velocity);
       ship.group.lookAt(lookTarget);
-      // A gentle banking roll, like it is carving through space.
       ship.group.rotateZ(Math.sin(elapsed * 0.6 + ship.phase) * 0.13);
 
       ship.ring.rotation.z += dt * (ship.boosting ? 5 : 1.7);
 
-      // The drive flickers; a caught ship burns bright.
       const flicker = 0.82 + Math.sin(elapsed * (ship.boosting ? 34 : 13) + ship.phase) * 0.18;
       ship.glowMaterial.opacity = (ship.boosting ? 1 : 0.9) * flicker;
       ship.plumeMaterial.opacity = (ship.boosting ? 0.95 : 0.75) * flicker;
@@ -245,7 +226,6 @@ export function createShipFleet(scene, { maxShips = 2, onSpawn } = {}) {
     spawn,
     boost,
     setCadence,
-    // Only ships on screen are catchable; three.js raycasts invisible meshes too.
     get hitTargets() {
       return ships.filter((ship) => ship.active).map((ship) => ship.hit);
     },
